@@ -5,6 +5,8 @@ const BASE_URL = `http://localhost:${PORT}`;
 
 /**
  * E2E chạy trên bản build production: Playwright tự `build` rồi tự mở `preview`.
+ * Bản build cho e2e có VITE_E2E_HOOKS=true để gắn hook `window.__PLANT_CARE_E2E__` (tầng dữ liệu).
+ * Vì vậy sau `npm run test:e2e`, `dist/` là bản có hook: chạy lại `npm run build` trước khi deploy.
  * Chỉ dùng Chromium. Trên máy mới cần cài trình duyệt: `npx playwright install chromium`.
  */
 export default defineConfig({
@@ -35,6 +37,7 @@ export default defineConfig({
   ],
   webServer: {
     command: 'npm run build && npm run preview',
+    env: { VITE_E2E_HOOKS: 'true' },
     url: BASE_URL,
     // Luôn build + preview mới để chắc chắn test trên bản build hiện tại.
     reuseExistingServer: false,

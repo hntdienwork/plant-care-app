@@ -1,10 +1,29 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, RouterProvider } from 'react-router';
+import { AppRoot, type OpenRepositoriesHandlers } from './app/AppRoot';
+import { installE2eHook } from './app/e2e-hook';
 import { routes } from './app/routes';
+import { openIndexedDbRepositories, requestPersistentStorage, type DataRepositories } from './data';
 import './styles/index.css';
 
 const router = createBrowserRouter(routes);
+
+/** App thật dùng IndexedDB (DB "vuon-nha"). */
+function openRepositories({ onVersionChange }: OpenRepositoriesHandlers) {
+  return openIndexedDbRepositories({ onVersionChange });
+}
+
+let persistenceRequested = false;
+
+/** Sau khi mở dữ liệu thành công: xin persistent storage (một lần mỗi lần tải app, không chặn UI). */
+function handleReady(repositories: DataRepositories) {
+  if (!persistenceRequested) {
+    persistenceRequested = true;
+    void requestPersistentStorage();
+  }
+  installE2eHook(repositories);
+}
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
@@ -13,6 +32,8 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <RouterProvider router={router} />
+    <AppRoot openRepositories={openRepositories} onReady={handleReady}>
+      <RouterProvider router={router} />
+    </AppRoot>
   </StrictMode>,
 );
