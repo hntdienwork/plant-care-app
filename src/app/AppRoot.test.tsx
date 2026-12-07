@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createInMemoryRepositories,
@@ -69,7 +69,7 @@ describe('AppRoot: mở dữ liệu trước khi render trang (AC-T2-6)', () => 
       'Dữ liệu được tạo bởi phiên bản mới hơn',
     ],
     ['MIGRATION_FAILED', new DataError('MIGRATION_FAILED', 'x'), 'Không thể cập nhật dữ liệu'],
-  ])('mở lỗi %s thì hiện màn lỗi "%s" thay cho toàn bộ app', async (_label, error, title) => {
+  ])('mở lỗi %s thì hiện màn lỗi tương ứng thay cho toàn bộ app', async (_label, error, title) => {
     const onReady = vi.fn();
     render(
       <AppRoot openRepositories={() => Promise.reject(error)} onReady={onReady}>
@@ -81,7 +81,8 @@ describe('AppRoot: mở dữ liệu trước khi render trang (AC-T2-6)', () => 
     expect(screen.queryByTestId('probe')).toBeNull();
     expect(screen.queryByRole('navigation')).toBeNull();
     expect(onReady).not.toHaveBeenCalled();
-    expect(document.title).toBe(`${title} - Vườn Nhà`);
+    // document.title được đặt trong effect, có thể chạy sau khi heading đã hiện.
+    await waitFor(() => expect(document.title).toBe(`${title} - Vườn Nhà`));
   });
 
   it('màn SCHEMA_TOO_NEW nói rõ dữ liệu không bị xoá; MIGRATION_FAILED nói dữ liệu cũ vẫn còn', async () => {
