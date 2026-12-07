@@ -1,0 +1,17 @@
+@import 'tailwindcss';
+
+@theme {
+  /* Font hệ thống, có đủ dấu tiếng Việt, không tải font từ CDN ngoài. */
+  --font-sans:
+    system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', Arial, sans-serif;
+}
+
+:root {
+  /* Chiều cao bottom nav (chưa tính safe-area). Dùng chung cho nav và phần đệm nội dung. */
+  --bottom-nav-height: 4rem;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
