@@ -111,7 +111,7 @@ Phần này dành cho người không rành kỹ thuật. Chỉ cần làm **m�
    - Một cửa sổ GitHub hiện ra. Ở phần **Repository access**, chọn **Only select repositories**, chọn đúng repo của app, rồi bấm **Install** (hoặc **Save**).
    - _Mục đích: chỉ cho Vercel đọc đúng repo này, không đụng tới repo khác._
 4. **Chọn repo.** Quay lại Vercel, repo của app đã hiện trong danh sách. Bấm nút **Import** ở dòng của repo đó.
-5. **Kiểm tra cấu hình build.** Màn hình **Configure Project** (hoặc **New Project**) hiện ra. Kiểm tra các giá trị sau (thường Vercel đã tự điền đúng nhờ file `vercel.json` có sẵn trong repo, bạn chỉ cần xem lại):
+5. **Kiểm tra cấu hình build.** Màn hình **Configure Project** (hoặc **New Project**) hiện ra. Kiểm tra các giá trị sau. Thường Vercel tự nhận ra đây là dự án Vite và điền sẵn. Ngoài ra file `vercel.json` trong repo sẽ được dùng khi build, nên nếu màn hình này hiện hơi khác bảng dưới thì cũng không sao:
 
    | Mục trên giao diện                                             | Giá trị đúng                                                                                    |
    | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
@@ -122,7 +122,7 @@ Phần này dành cho người không rành kỹ thuật. Chỉ cần làm **m�
    | **Output Directory** (trong mục **Build and Output Settings**) | `dist`                                                                                          |
    | **Install Command** (trong mục **Build and Output Settings**)  | `npm ci` (hoặc để mặc định)                                                                     |
    | **Environment Variables**                                      | Không cần thêm gì                                                                               |
-   - **Node.js Version = 22.x.** App đã khai báo Node 22 trong `package.json` nên Vercel tự dùng Node 22. Nếu muốn kiểm tra: sau khi tạo dự án, vào **Settings** > **Build and Deployment** (một số giao diện ghi là **General**) > **Node.js Version**, chọn **22.x** rồi bấm **Save**.
+   - **Node.js Version:** không cần chỉnh. App đã khai báo Node 22 trong `package.json` (mục `engines`), và Vercel ưu tiên giá trị này hơn ô **Node.js Version** trong Settings.
    - Không bật **Vercel Analytics** hay **Speed Insights** (app không gửi dữ liệu ra ngoài).
 
 6. **Bấm Deploy.** Bấm nút **Deploy** và chờ khoảng 1-2 phút. Khi xong, Vercel hiện màn hình chúc mừng (**Congratulations!**) kèm ảnh chụp trang web.
@@ -143,7 +143,7 @@ Phần này dành cho người không rành kỹ thuật. Chỉ cần làm **m�
 
 ### Gặp lỗi thường gặp
 
-- **Build bị lỗi (Deployment failed / Build failed), log có nhắc tới Node hoặc `engines`:** thường do sai phiên bản Node. Vào **Settings** > **Build and Deployment** > **Node.js Version**, chọn **22.x**, bấm **Save**, rồi vào tab **Deployments**, bấm dấu **...** ở bản deploy mới nhất và chọn **Redeploy**.
+- **Build bị lỗi (Deployment failed / Build failed):** đổi Node trong Settings sẽ không có tác dụng vì app đã tự khai báo Node 22. Copy phần log lỗi (tab **Deployments** > bản deploy bị lỗi > **Build Logs**) và gửi cho đội phát triển.
 - **Tải lại một trang sâu (vd `/library/rau-muong`) thì gặp trang `404: NOT_FOUND` của Vercel:** kiểm tra repo trên GitHub có file `vercel.json` ở thư mục gốc (cùng chỗ với `package.json`). Nếu thiếu, báo đội phát triển. Sau khi file có trong repo, Vercel tự deploy lại.
 - **Mở URL thì bị đòi đăng nhập Vercel:** bạn đang dùng địa chỉ của một bản deploy riêng lẻ. Dùng địa chỉ trong mục **Domains** (dạng `https://<tên-dự-án>.vercel.app`).
 
