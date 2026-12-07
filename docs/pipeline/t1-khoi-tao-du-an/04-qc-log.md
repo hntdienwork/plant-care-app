@@ -67,3 +67,15 @@ QC viết spec riêng (không commit vào repo, chạy với config riêng trên
 ## 5. Lỗi phát hiện
 
 Không có.
+
+---
+
+## Bổ sung: AC-T1-4b trên staging thật (2026-12-07)
+
+- URL staging do người dùng cung cấp: https://plant-care-app-eosin.vercel.app
+- Container không kết nối trực tiếp được tới `*.vercel.app` (curl trả 000), và phiên này không có trình duyệt. Vì vậy kiểm tra bằng WebFetch: `GET /today` trả về HTML shell của app (title "Vườn Nhà", meta description tiếng Việt), không phải trang `404: NOT_FOUND` của Vercel.
+- `/today` không phải file tĩnh trong `dist/`. Việc Vercel trả về `index.html` cho đường dẫn này cho thấy rewrite trong `vercel.json` có hiệu lực trên host thật.
+- Phần định tuyến phía client (URL sâu `/library/rau-muong` và trang 404 của app) đã được e2e kiểm tra ở vòng 1. Phần này không phụ thuộc host.
+- Chưa kiểm tra trực tiếp: tải lại `/library/rau-muong` trên staging (WebFetch chỉ được phép mở URL do người dùng gửi). Người dùng có thể tự xác nhận theo mục "Tự kiểm tra nhanh" trong README.
+
+**Kết luận AC-T1-4b: PASS** (kèm ghi chú trên). **T1 hoàn tất.**

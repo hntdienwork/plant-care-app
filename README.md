@@ -149,8 +149,8 @@ Phần này dành cho người không rành kỹ thuật. Chỉ cần làm **m�
 
 ### URL staging
 
-- URL: _(điền sau khi có, vd `https://vuon-nha.vercel.app`)_
-- Ngày kết nối: _(điền sau)_
+- URL: https://plant-care-app-eosin.vercel.app
+- Ngày kết nối: 2026-12-07
 
 ## Ghi chú
 
