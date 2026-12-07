@@ -1,0 +1,8 @@
+dist/
+coverage/
+playwright-report/
+test-results/
+blob-report/
+package-lock.json
+# Tài liệu do các agent pipeline sinh ra, không ép định dạng
+docs/pipeline/
