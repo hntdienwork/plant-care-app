@@ -20,9 +20,13 @@ const IDB_GLOBAL_MESSAGE =
 const STORAGE_LIB_IMPORT = '^(dexie|fake-indexeddb)(/.*)?$';
 const IDB_DIR_IMPORT = '(^|/)repositories/indexeddb(/|$)';
 
-/** Import tĩnh và re-export (`export ... from`). */
+/**
+ * Import tĩnh và re-export (`export ... from`).
+ * @param {boolean} includeIdbDir cấm cả import thẳng thư mục implementation IndexedDB
+ * @returns {import('eslint').Linter.RuleEntry}
+ */
 function restrictedImports(includeIdbDir) {
-  return [
+  return /** @type {import('eslint').Linter.RuleEntry} */ ([
     'error',
     {
       patterns: [
@@ -30,10 +34,14 @@ function restrictedImports(includeIdbDir) {
         ...(includeIdbDir ? [{ regex: IDB_DIR_IMPORT, message: IDB_DIR_MESSAGE }] : []),
       ],
     },
-  ];
+  ]);
 }
 
-/** Import động `import('dexie')` (no-restricted-imports không bắt được). */
+/**
+ * Import động `import('dexie')` (no-restricted-imports không bắt được).
+ * @param {boolean} includeIdbDir cấm cả import động thư mục implementation IndexedDB
+ * @returns {import('eslint').Linter.RuleEntry}
+ */
 function restrictedDynamicImports(includeIdbDir) {
   const selectors = [
     {
@@ -58,7 +66,7 @@ function restrictedDynamicImports(includeIdbDir) {
       },
     );
   }
-  return ['error', ...selectors];
+  return /** @type {import('eslint').Linter.RuleEntry} */ (['error', ...selectors]);
 }
 
 const IDB_GLOBALS = [
@@ -82,12 +90,22 @@ const IDB_PROPERTIES = ['window', 'globalThis', 'self'].map((object) => ({
   message: IDB_GLOBAL_MESSAGE,
 }));
 
+/**
+ * @param {boolean} includeIdbDir
+ * @returns {import('eslint').Linter.RulesRecord}
+ */
 function storageBoundaryRules(includeIdbDir) {
   return {
     'no-restricted-imports': restrictedImports(includeIdbDir),
     'no-restricted-syntax': restrictedDynamicImports(includeIdbDir),
-    'no-restricted-globals': ['error', ...IDB_GLOBALS],
-    'no-restricted-properties': ['error', ...IDB_PROPERTIES],
+    'no-restricted-globals': /** @type {import('eslint').Linter.RuleEntry} */ ([
+      'error',
+      ...IDB_GLOBALS,
+    ]),
+    'no-restricted-properties': /** @type {import('eslint').Linter.RuleEntry} */ ([
+      'error',
+      ...IDB_PROPERTIES,
+    ]),
   };
 }
 

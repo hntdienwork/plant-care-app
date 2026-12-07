@@ -16,7 +16,8 @@ const BOUNDARY_RULES = new Set([
 let eslint: ESLint;
 
 beforeAll(() => {
-  eslint = new ESLint({ cwd: process.cwd() });
+  // cwd mặc định là thư mục gốc repo (nơi chạy npm test), dùng eslint.config.js thật.
+  eslint = new ESLint();
 });
 
 async function boundaryErrors(code: string, filePath: string) {
