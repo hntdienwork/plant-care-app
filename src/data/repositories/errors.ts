@@ -15,9 +15,18 @@ export class DataError extends Error {
 
   constructor(code: DataErrorCode, message: string, options?: { cause?: unknown }) {
     super(message, options);
-    this.name = 'DataError';
+    // Không đặt là 'DataError': trùng tên DOMException của IndexedDB, Dexie sẽ bọc lại lỗi.
+    this.name = 'RepositoryDataError';
     this.code = code;
   }
+}
+
+/** Tìm DataError trong chuỗi lỗi lồng nhau (lỗi có thể bị Dexie bọc trong `inner`). */
+function findDataError(error: unknown, depth = 0): DataError | null {
+  if (error instanceof DataError) return error;
+  if (depth > 5 || typeof error !== 'object' || error === null) return null;
+  const e = error as { inner?: unknown; cause?: unknown };
+  return findDataError(e.inner, depth + 1) ?? findDataError(e.cause, depth + 1);
 }
 
 export function isDataError(error: unknown, code?: DataErrorCode): error is DataError {
@@ -40,7 +49,8 @@ export function hasErrorName(error: unknown, name: string, depth = 0): boolean {
  * QuotaExceededError (kể cả bị bọc) -> QUOTA_EXCEEDED. Lỗi khác của bộ lưu trữ -> STORAGE_UNAVAILABLE.
  */
 export function toStorageDataError(error: unknown): DataError {
-  if (error instanceof DataError) return error;
+  const own = findDataError(error);
+  if (own) return own;
   if (hasErrorName(error, 'QuotaExceededError')) {
     return new DataError('QUOTA_EXCEEDED', 'Storage quota exceeded', { cause: error });
   }
