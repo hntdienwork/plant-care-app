@@ -2,13 +2,13 @@
 
 Ứng dụng web (SPA) hướng dẫn trồng rau, gia vị ở ban công cho người mới. Giao diện tiếng Việt, ưu tiên điện thoại, dữ liệu lưu trên trình duyệt (không cần tài khoản).
 
-> Trạng thái hiện tại (T1): mới có khung app (routing, bottom nav, các trang giữ chỗ, trang 404). Các tính năng thật sẽ được thêm ở các task sau.
+> Trạng thái hiện tại (T2): có khung app (routing, bottom nav, các trang giữ chỗ, trang 404) và tầng dữ liệu lưu trên trình duyệt (IndexedDB). Các tính năng thật sẽ được thêm ở các task sau.
 
 **URL staging:** _(chưa có - sẽ cập nhật sau khi kết nối Vercel)_
 
 ## Công nghệ
 
-Vite + React + TypeScript (strict) + Tailwind CSS, React Router, ESLint + Prettier, Vitest (unit), Playwright (e2e). Deploy tĩnh lên Vercel.
+Vite + React + TypeScript (strict) + Tailwind CSS, React Router, Dexie (IndexedDB), ESLint + Prettier, Vitest (unit), Playwright (e2e). Deploy tĩnh lên Vercel.
 
 ## Yêu cầu môi trường
 
@@ -39,7 +39,7 @@ Nếu cổng 5173 đang bận, lệnh `npm run dev` sẽ báo lỗi (không tự
 | `npm run format:check` | Prettier chỉ kiểm tra, file sai định dạng thì fail                                           |
 | `npm run typecheck`    | `tsc` không emit cho mã nguồn (`tsconfig.app.json`) và config + test (`tsconfig.node.json`)  |
 | `npm test`             | Vitest chạy unit test một lần (không watch)                                                  |
-| `npm run test:e2e`     | Playwright: tự `build`, tự mở `preview` rồi chạy test e2e trên bản build production          |
+| `npm run test:e2e`     | Playwright: tự `build` (bản có hook e2e), tự mở `preview` rồi chạy test e2e                  |
 | `npm run build`        | Typecheck rồi build production ra thư mục `dist/`. Lỗi type thì build fail                   |
 | `npm run preview`      | Phục vụ `dist/` tại **http://localhost:4173** (cổng cố định). Cần chạy `npm run build` trước |
 
@@ -48,6 +48,18 @@ Kiểm tra đầy đủ trước khi gửi code:
 ```bash
 npm run lint && npm run format:check && npm run typecheck && npm test && npm run test:e2e && npm run build
 ```
+
+`npm run test:e2e` build ra `dist/` **có hook kiểm thử** (`VITE_E2E_HOOKS=true`). Vì vậy luôn chạy `npm run build` **sau** e2e (như lệnh trên) trước khi dùng `dist/`. Kiểm tra bản build thường không chứa hook:
+
+```bash
+grep -rl "__PLANT_CARE_E2E__" dist/ ; echo "exit=$?"   # phải là exit=1 (không có file nào)
+```
+
+### Biến môi trường
+
+| Biến             | Dùng ở                                           | Ý nghĩa                                                                                                               |
+| ---------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `VITE_E2E_HOOKS` | Lúc build. Chỉ `playwright.config.ts` đặt `true` | `true`: gắn `window.__PLANT_CARE_E2E__` (bộ repository) để e2e đọc/ghi dữ liệu. **Không** đặt khi build bản phát hành |
 
 ## Chạy test e2e (Playwright)
 
@@ -60,7 +72,7 @@ npm run lint && npm run format:check && npm run typecheck && npm test && npm run
   (Trên Linux thiếu thư viện hệ thống thì dùng `npx playwright install --with-deps chromium`.)
 
 - Chạy: `npm run test:e2e`. Không cần tự mở server: Playwright tự chạy `npm run build && npm run preview` ở cổng 4173, nên cổng này phải đang trống.
-- Test chạy trên Chromium với 3 cỡ màn hình: điện thoại 360x640, 1024x768 và 1440x900.
+- Test chạy trên Chromium với 3 cỡ màn hình: điện thoại 360x640, 1024x768 và 1440x900. Một số test chỉ cần chạy ở 1 cỡ màn hình (đóng/mở lại trình duyệt, chờ mở DB quá 10 giây) nên được bỏ qua (skipped) ở các cỡ còn lại.
 - Phiên bản `@playwright/test` được ghim cố định (1.63.0) để khớp với trình duyệt đã cài sẵn trong container của pipeline. Nếu nâng phiên bản, phải cài lại trình duyệt tương ứng.
 
 ## Cấu trúc thư mục
@@ -68,13 +80,14 @@ npm run lint && npm run format:check && npm run typecheck && npm test && npm run
 ```
 public/                  file tĩnh (favicon)
 src/
-  main.tsx               điểm vào, tạo router
-  app/                   khung app: danh sách route, layout, bottom nav
+  main.tsx               điểm vào: mở dữ liệu (IndexedDB) rồi render router
+  app/                   khung app: mở dữ liệu + màn đang tải/lỗi (AppRoot), route, layout, bottom nav
   pages/                 các trang (đang là trang giữ chỗ) và trang 404
   components/            component UI dùng chung (icon, khung trang giữ chỗ)
   lib/                   tiện ích chung (tên app, document.title)
   styles/                CSS gốc, Tailwind
-  data/repositories/     GIỮ CHỖ cho tầng dữ liệu (T2). Chỉ có README
+  data/                  tầng dữ liệu người dùng. UI chỉ import từ entry công khai src/data (index.ts)
+    repositories/        interface repository, implementation IndexedDB (Dexie) và in-memory. Xem README trong thư mục
   content/               GIỮ CHỖ cho nội dung tĩnh + whitelist nguồn (T3a/T3b). Chỉ có README
   domain/                GIỮ CHỖ cho logic nghiệp vụ thuần (T3a/T6). Chỉ có README
 tests/
@@ -88,6 +101,7 @@ Quy tắc của các thư mục giữ chỗ nằm trong README của từng thư
 ### Quy ước test
 
 - **Unit test** đặt **cạnh mã nguồn** trong `src/`, tên `*.test.ts` hoặc `*.test.tsx`. Vitest chỉ chạy các file `src/**/*.test.{ts,tsx}`.
+  - Test tầng dữ liệu (`src/data/**/*.test.ts`) chạy ở môi trường `node` (project `data`). Các test khác chạy ở `jsdom` (project `ui`).
 - **E2E test** đặt trong `tests/e2e/`, tên `*.spec.ts`. Playwright chỉ chạy thư mục này.
 
 ## Đưa app lên Vercel (staging)
@@ -156,4 +170,5 @@ Phần này dành cho người không rành kỹ thuật. Chỉ cần làm **m�
 
 - Repo **không** chứa token, secret hay cấu hình cá nhân của Vercel. Thư mục `.vercel/` (tạo ra nếu dùng Vercel CLI trên máy) đã nằm trong `.gitignore`.
 - Chỉ cấu hình cho Vercel (`vercel.json`), không có cấu hình cho host khác.
+- Dữ liệu người dùng lưu trong IndexedDB của trình duyệt, tên DB cố định `vuon-nha` (**không được đổi**, đổi là mất dữ liệu). Quy tắc tầng dữ liệu và migration: `src/data/repositories/README.md`.
 - Plan tổng thể: `docs/pipeline/plant-care-mvp/01-phan-tich.md`.
