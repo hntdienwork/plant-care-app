@@ -8,7 +8,7 @@
       "tier": 1,
       "scope": "organization",
       "reason": "Cơ quan nhà nước về nông nghiệp, thuộc nhóm ưu tiên 1 ở 7.5.",
-      "verification": "Trang Chức năng nhiệm vụ của Bộ Nông nghiệp và Môi trường và Nghị định 35/2025/NĐ-CP về Bộ nằm trên domain này. Có các subdomain đơn vị như dwrm.mae.gov.vn, vasi.mae.gov.vn. Mức xác minh: tìm kiếm giới hạn đúng domain ngày 2026-12-08 (kết quả là trang nằm trong domain, tiêu đề nêu đúng tổ chức); evidenceUrl là URL đã thấy trong kết quả. Chưa mở trực tiếp trang.",
+      "verification": "Trang Chức năng nhiệm vụ của Bộ Nông nghiệp và Môi trường và Nghị định 35/2025/NĐ-CP về Bộ nằm trên domain này. Có các subdomain đơn vị như dwrm.mae.gov.vn, vasi.mae.gov.vn. Cơ quan của Chính phủ quản lý nhà nước về nông nghiệp. Xác minh: web-search giới hạn domain ngày 2026-12-08 do điều phối viên thực hiện (trang nằm trong domain, nêu đúng tổ chức); evidenceUrl là URL đã thấy trong kết quả. Develop không có web nên không mở lại trực tiếp.",
       "evidenceUrl": "https://mae.gov.vn/pages/gioi-thieu.aspx?itemid=147",
       "verifiedAt": "2026-12-08"
     },
@@ -18,18 +18,8 @@
       "tier": 1,
       "scope": "organization",
       "reason": "Đơn vị khuyến nông cấp quốc gia, thuộc nhóm ưu tiên 1 ở 7.5.",
-      "verification": "Trang Lịch sử TTKNQG và Quyết định 90/QĐ-BNNMT quy định chức năng của Trung tâm Khuyến nông quốc gia nằm trên domain. Có bài kỹ thuật trồng rau. Mức xác minh: tìm kiếm giới hạn đúng domain ngày 2026-12-08 (kết quả là trang nằm trong domain, tiêu đề nêu đúng tổ chức); evidenceUrl là URL đã thấy trong kết quả. Chưa mở trực tiếp trang.",
+      "verification": "Trang Lịch sử TTKNQG và Quyết định 90/QĐ-BNNMT quy định chức năng của Trung tâm Khuyến nông quốc gia nằm trên domain. Có bài kỹ thuật trồng rau. Xác minh: web-search giới hạn domain ngày 2026-12-08 do điều phối viên thực hiện (trang nằm trong domain, nêu đúng tổ chức); evidenceUrl là URL đã thấy trong kết quả. Develop không có web nên không mở lại trực tiếp.",
       "evidenceUrl": "https://khuyennongvn.gov.vn/he-thong-khuyen-nong/lich-su-ttknqg/lich-su-ttknqg-22083.html",
-      "verifiedAt": "2026-12-08"
-    },
-    {
-      "domain": "gov.vn",
-      "organization": "Cơ quan nhà nước Việt Nam (chỉ đơn vị nông nghiệp: Sở NN&MT, Trung tâm Khuyến nông tỉnh, Cục/Viện thuộc Bộ...)",
-      "tier": 1,
-      "scope": "gov-wide",
-      "reason": "Plan (S1) cho phép whitelist chung gov.vn cho cơ quan nhà nước. Mỗi Source dùng domain này phải có agricultureUnit để chứng minh là đơn vị nông nghiệp.",
-      "verification": "Tên miền gov.vn là của cơ quan nhà nước (Thông tư 24/2015/TT-BTTTT). Đã thấy trang của Sở Nông nghiệp và Môi trường Hà Nội (sonnmt.hanoi.gov.vn) và TP.HCM (sonnmt.hochiminhcity.gov.vn). Mức xác minh: tìm kiếm giới hạn đúng domain ngày 2026-12-08 (kết quả là trang nằm trong domain, tiêu đề nêu đúng tổ chức); evidenceUrl là URL đã thấy trong kết quả. Chưa mở trực tiếp trang.",
-      "evidenceUrl": "https://sonnmt.hanoi.gov.vn/cat142/7718/Hop-tac-xa-Rau-qua-sach-Chuc-Son-He-thong-san-pham-OCOP-tieu-bieu-cua-nganh-Nong-nghiep-Thu-do",
       "verifiedAt": "2026-12-08"
     },
     {
@@ -38,7 +28,7 @@
       "tier": 1,
       "scope": "organization",
       "reason": "Viện nghiên cứu nông nghiệp quốc gia, thuộc nhóm ưu tiên 1 ở 7.5.",
-      "verification": "Trang chủ có tiêu đề Viện Khoa học Nông nghiệp Việt Nam. Có trang chức năng nhiệm vụ, lịch sử, quy trình kỹ thuật. Mức xác minh: tìm kiếm giới hạn đúng domain ngày 2026-12-08 (kết quả là trang nằm trong domain, tiêu đề nêu đúng tổ chức); evidenceUrl là URL đã thấy trong kết quả. Chưa mở trực tiếp trang.",
+      "verification": "Trang chủ có tiêu đề Viện Khoa học Nông nghiệp Việt Nam. Có trang chức năng nhiệm vụ, lịch sử, quy trình kỹ thuật. Đơn vị sự nghiệp công lập hạng đặc biệt. Lưu ý: trang vẫn ghi trực thuộc Bộ NN&PTNT cũ (nay là Bộ Nông nghiệp và Môi trường). Xác minh: web-search giới hạn domain ngày 2026-12-08 do điều phối viên thực hiện (trang nằm trong domain, nêu đúng tổ chức); evidenceUrl là URL đã thấy trong kết quả. Develop không có web nên không mở lại trực tiếp.",
       "evidenceUrl": "https://vaas.vn/vi/chuc-nang-nhiem-vu/chuc-nang-nhiem-vu",
       "verifiedAt": "2026-12-08"
     },
@@ -48,7 +38,7 @@
       "tier": 1,
       "scope": "organization",
       "reason": "Viện nghiên cứu chuyên về rau quả, thuộc nhóm ưu tiên 1 ở 7.5.",
-      "verification": "Trang Lịch sử, Văn phòng Viện và tin tức của Viện Nghiên cứu Rau quả nằm trên domain. Mức xác minh: tìm kiếm giới hạn đúng domain ngày 2026-12-08 (kết quả là trang nằm trong domain, tiêu đề nêu đúng tổ chức); evidenceUrl là URL đã thấy trong kết quả. Chưa mở trực tiếp trang.",
+      "verification": "Trang Lịch sử, Văn phòng Viện và tin tức của Viện Nghiên cứu Rau quả nằm trên domain. Thành lập theo QĐ 71 NN-TCCB/QĐ ngày 3/3/1990. Xác minh: web-search giới hạn domain ngày 2026-12-08 do điều phối viên thực hiện (trang nằm trong domain, nêu đúng tổ chức); evidenceUrl là URL đã thấy trong kết quả. Develop không có web nên không mở lại trực tiếp.",
       "evidenceUrl": "https://www.favri.org.vn/index.php/vi/gioi-thieu/lich-su",
       "verifiedAt": "2026-12-08"
     },
@@ -58,7 +48,7 @@
       "tier": 1,
       "scope": "organization",
       "reason": "Trường đại học nông nghiệp Việt Nam, thuộc nhóm ưu tiên 1 ở 7.5.",
-      "verification": "Trang Giới thiệu chung và Xây dựng và phát triển của Học viện nằm trên domain. Mức xác minh: tìm kiếm giới hạn đúng domain ngày 2026-12-08 (kết quả là trang nằm trong domain, tiêu đề nêu đúng tổ chức); evidenceUrl là URL đã thấy trong kết quả. Chưa mở trực tiếp trang.",
+      "verification": "Trang Giới thiệu chung và Xây dựng và phát triển của Học viện nằm trên domain. Tiền thân thành lập 12/10/1956. Xác minh: web-search giới hạn domain ngày 2026-12-08 do điều phối viên thực hiện (trang nằm trong domain, nêu đúng tổ chức); evidenceUrl là URL đã thấy trong kết quả. Develop không có web nên không mở lại trực tiếp.",
       "evidenceUrl": "https://vnua.edu.vn/gioi-thieu/gioi-thieu-chung",
       "verifiedAt": "2026-12-08"
     },
@@ -68,7 +58,7 @@
       "tier": 1,
       "scope": "organization",
       "reason": "Trường đại học nông lâm Việt Nam, thuộc nhóm ưu tiên 1 ở 7.5.",
-      "verification": "Trang giới thiệu Trường Đại học Nông Lâm TP.HCM. Các khoa (vd fa.hcmuaf.edu.vn, Khoa Nông học) là subdomain. Mức xác minh: tìm kiếm giới hạn đúng domain ngày 2026-12-08 (kết quả là trang nằm trong domain, tiêu đề nêu đúng tổ chức); evidenceUrl là URL đã thấy trong kết quả. Chưa mở trực tiếp trang.",
+      "verification": "Trang giới thiệu Trường Đại học Nông Lâm TP.HCM. Các khoa (vd fa.hcmuaf.edu.vn, Khoa Nông học) là subdomain. Trực thuộc Bộ GD&ĐT. Xác minh: web-search giới hạn domain ngày 2026-12-08 do điều phối viên thực hiện (trang nằm trong domain, nêu đúng tổ chức); evidenceUrl là URL đã thấy trong kết quả. Develop không có web nên không mở lại trực tiếp.",
       "evidenceUrl": "https://hcmuaf.edu.vn/contents.php?ids=143&ur=admin&lng=en",
       "verifiedAt": "2026-12-08"
     },
@@ -78,7 +68,7 @@
       "tier": 1,
       "scope": "organization",
       "reason": "Trường đại học nông lâm Việt Nam, thuộc nhóm ưu tiên 1 ở 7.5.",
-      "verification": "Trang Sơ lược lịch sử và Sứ mạng, Tầm nhìn của Trường ĐH Nông Lâm Huế nằm trên domain. Khoa Nông học là nh.huaf.edu.vn. Mức xác minh: tìm kiếm giới hạn đúng domain ngày 2026-12-08 (kết quả là trang nằm trong domain, tiêu đề nêu đúng tổ chức); evidenceUrl là URL đã thấy trong kết quả. Chưa mở trực tiếp trang.",
+      "verification": "Trang Sơ lược lịch sử và Sứ mạng, Tầm nhìn của Trường ĐH Nông Lâm Huế nằm trên domain. Khoa Nông học là nh.huaf.edu.vn. Xác minh: web-search giới hạn domain ngày 2026-12-08 do điều phối viên thực hiện (trang nằm trong domain, nêu đúng tổ chức); evidenceUrl là URL đã thấy trong kết quả. Develop không có web nên không mở lại trực tiếp.",
       "evidenceUrl": "https://huaf.edu.vn/so-luoc-lich-su-2/",
       "verifiedAt": "2026-12-08"
     },
@@ -88,7 +78,7 @@
       "tier": 1,
       "scope": "organization",
       "reason": "Trường nông nghiệp thuộc ĐH Cần Thơ, thuộc nhóm ưu tiên 1 ở 7.5. Chỉ whitelist subdomain của Trường Nông nghiệp, không whitelist cả ctu.edu.vn (trường đa ngành).",
-      "verification": "Trang Giới thiệu - Trường Nông nghiệp - CTU nằm trên domain. Mức xác minh: tìm kiếm giới hạn đúng domain ngày 2026-12-08 (kết quả là trang nằm trong domain, tiêu đề nêu đúng tổ chức); evidenceUrl là URL đã thấy trong kết quả. Chưa mở trực tiếp trang.",
+      "verification": "Trang Giới thiệu - Trường Nông nghiệp - CTU nằm trên domain. Xác minh: web-search giới hạn domain ngày 2026-12-08 do điều phối viên thực hiện (trang nằm trong domain, nêu đúng tổ chức); evidenceUrl là URL đã thấy trong kết quả. Develop không có web nên không mở lại trực tiếp.",
       "evidenceUrl": "https://coa.ctu.edu.vn/gioi-thieu.html",
       "verifiedAt": "2026-12-08"
     },
@@ -98,7 +88,7 @@
       "tier": 2,
       "scope": "organization",
       "reason": "Tổ chức quốc tế thuộc nhóm ưu tiên 2 ở 7.5.",
-      "verification": "Trang Food and Agriculture Organization of the United Nations. Có tài liệu làm vườn rau tại www.fao.org và openknowledge.fao.org. Mức xác minh: tìm kiếm giới hạn đúng domain ngày 2026-12-08 (kết quả là trang nằm trong domain, tiêu đề nêu đúng tổ chức); evidenceUrl là URL đã thấy trong kết quả. Chưa mở trực tiếp trang.",
+      "verification": "Trang Food and Agriculture Organization of the United Nations. Có tài liệu làm vườn rau tại www.fao.org và openknowledge.fao.org. Cơ quan chuyên môn của Liên Hợp Quốc. Xác minh: web-search giới hạn domain ngày 2026-12-08 do điều phối viên thực hiện (trang nằm trong domain, nêu đúng tổ chức); evidenceUrl là URL đã thấy trong kết quả. Develop không có web nên không mở lại trực tiếp.",
       "evidenceUrl": "https://www.fao.org/common-pages/en/",
       "verifiedAt": "2026-12-08"
     },
@@ -108,7 +98,7 @@
       "tier": 2,
       "scope": "organization",
       "reason": "Hội làm vườn hàng đầu Anh, thuộc nhóm ưu tiên 2 ở 7.5.",
-      "verification": "Trang About us / What we do của RHS. Có hướng dẫn trồng rau, gia vị (/advice/grow-your-own). Mức xác minh: tìm kiếm giới hạn đúng domain ngày 2026-12-08 (kết quả là trang nằm trong domain, tiêu đề nêu đúng tổ chức); evidenceUrl là URL đã thấy trong kết quả. Chưa mở trực tiếp trang.",
+      "verification": "Trang About us / What we do của RHS. Có hướng dẫn trồng rau, gia vị (/advice/grow-your-own). UK's gardening charity, thành lập 1804. Xác minh: web-search giới hạn domain ngày 2026-12-08 do điều phối viên thực hiện (trang nằm trong domain, nêu đúng tổ chức); evidenceUrl là URL đã thấy trong kết quả. Develop không có web nên không mở lại trực tiếp.",
       "evidenceUrl": "https://www.rhs.org.uk/about-us",
       "verifiedAt": "2026-12-08"
     },
@@ -118,7 +108,7 @@
       "tier": 2,
       "scope": "organization",
       "reason": "Tổ chức nghiên cứu quốc tế về rau, thuộc nhóm tổ chức quốc tế ở 7.5. Domain cũ avrdc.org không đưa vào.",
-      "verification": "Trang Who We Are của World Vegetable Center. Mức xác minh: tìm kiếm giới hạn đúng domain ngày 2026-12-08 (kết quả là trang nằm trong domain, tiêu đề nêu đúng tổ chức); evidenceUrl là URL đã thấy trong kết quả. Chưa mở trực tiếp trang.",
+      "verification": "Trang Who We Are của World Vegetable Center. Tổ chức phi lợi nhuận quốc tế, thành lập 1971, trụ sở Đài Loan. Xác minh: web-search giới hạn domain ngày 2026-12-08 do điều phối viên thực hiện (trang nằm trong domain, nêu đúng tổ chức); evidenceUrl là URL đã thấy trong kết quả. Develop không có web nên không mở lại trực tiếp.",
       "evidenceUrl": "https://www.worldveg.org/who-we-are/",
       "verifiedAt": "2026-12-08"
     },
@@ -128,7 +118,7 @@
       "tier": 2,
       "scope": "organization",
       "reason": "Extension của đại học, thuộc nhóm ưu tiên 2 ở 7.5. Chỉ subdomain extension, không phải cả umn.edu.",
-      "verification": "Trang About Extension của University of Minnesota Extension. Có hướng dẫn rau, gia vị. Mức xác minh: tìm kiếm giới hạn đúng domain ngày 2026-12-08 (kết quả là trang nằm trong domain, tiêu đề nêu đúng tổ chức); evidenceUrl là URL đã thấy trong kết quả. Chưa mở trực tiếp trang.",
+      "verification": "Trang About Extension của University of Minnesota Extension. Có hướng dẫn rau, gia vị. Xác minh: web-search giới hạn domain ngày 2026-12-08 do điều phối viên thực hiện (trang nằm trong domain, nêu đúng tổ chức); evidenceUrl là URL đã thấy trong kết quả. Develop không có web nên không mở lại trực tiếp.",
       "evidenceUrl": "https://extension.umn.edu/about-extension",
       "verifiedAt": "2026-12-08"
     },
@@ -138,7 +128,7 @@
       "tier": 2,
       "scope": "organization",
       "reason": "Extension của đại học, thuộc nhóm ưu tiên 2 ở 7.5. Chỉ subdomain extension.",
-      "verification": "Trang About Penn State Extension. Mức xác minh: tìm kiếm giới hạn đúng domain ngày 2026-12-08 (kết quả là trang nằm trong domain, tiêu đề nêu đúng tổ chức); evidenceUrl là URL đã thấy trong kết quả. Chưa mở trực tiếp trang.",
+      "verification": "Trang About Penn State Extension. Xác minh: web-search giới hạn domain ngày 2026-12-08 do điều phối viên thực hiện (trang nằm trong domain, nêu đúng tổ chức); evidenceUrl là URL đã thấy trong kết quả. Develop không có web nên không mở lại trực tiếp.",
       "evidenceUrl": "https://extension.psu.edu/about-us/",
       "verifiedAt": "2026-12-08"
     },
@@ -148,7 +138,7 @@
       "tier": 2,
       "scope": "organization",
       "reason": "Extension của đại học, thuộc nhóm ưu tiên 2 ở 7.5. Chỉ subdomain extension.",
-      "verification": "Trang About và University of Maryland Extension. Có chương trình Home and Garden Information Center. Mức xác minh: tìm kiếm giới hạn đúng domain ngày 2026-12-08 (kết quả là trang nằm trong domain, tiêu đề nêu đúng tổ chức); evidenceUrl là URL đã thấy trong kết quả. Chưa mở trực tiếp trang.",
+      "verification": "Trang About và University of Maryland Extension. Có chương trình Home and Garden Information Center. Xác minh: web-search giới hạn domain ngày 2026-12-08 do điều phối viên thực hiện (trang nằm trong domain, nêu đúng tổ chức); evidenceUrl là URL đã thấy trong kết quả. Develop không có web nên không mở lại trực tiếp.",
       "evidenceUrl": "https://extension.umd.edu/about",
       "verifiedAt": "2026-12-08"
     },
@@ -158,7 +148,7 @@
       "tier": 2,
       "scope": "organization",
       "reason": "Extension của đại học, thuộc nhóm ưu tiên 2 ở 7.5. Chỉ subdomain extension.",
-      "verification": "Trang About Us - OSU Extension Service - Oregon State University. Mức xác minh: tìm kiếm giới hạn đúng domain ngày 2026-12-08 (kết quả là trang nằm trong domain, tiêu đề nêu đúng tổ chức); evidenceUrl là URL đã thấy trong kết quả. Chưa mở trực tiếp trang.",
+      "verification": "Trang About Us - OSU Extension Service - Oregon State University. Xác minh: web-search giới hạn domain ngày 2026-12-08 do điều phối viên thực hiện (trang nằm trong domain, nêu đúng tổ chức); evidenceUrl là URL đã thấy trong kết quả. Develop không có web nên không mở lại trực tiếp.",
       "evidenceUrl": "https://extension.oregonstate.edu/about",
       "verifiedAt": "2026-12-08"
     },
@@ -168,7 +158,7 @@
       "tier": 2,
       "scope": "organization",
       "reason": "Extension của đại học, thuộc nhóm ưu tiên 2 ở 7.5. Chỉ subdomain extension.",
-      "verification": "Trang Who We Are của University of Illinois Extension. Có hướng dẫn rau, gia vị. Mức xác minh: tìm kiếm giới hạn đúng domain ngày 2026-12-08 (kết quả là trang nằm trong domain, tiêu đề nêu đúng tổ chức); evidenceUrl là URL đã thấy trong kết quả. Chưa mở trực tiếp trang.",
+      "verification": "Trang Who We Are của University of Illinois Extension. Có hướng dẫn rau, gia vị. Xác minh: web-search giới hạn domain ngày 2026-12-08 do điều phối viên thực hiện (trang nằm trong domain, nêu đúng tổ chức); evidenceUrl là URL đã thấy trong kết quả. Develop không có web nên không mở lại trực tiếp.",
       "evidenceUrl": "https://extension.illinois.edu/global/who-we-are",
       "verifiedAt": "2026-12-08"
     },
@@ -178,8 +168,8 @@
       "tier": 2,
       "scope": "organization",
       "reason": "Viện nông nghiệp riêng của đại học (không phải domain cả trường), thuộc nhóm ưu tiên 2 ở 7.5.",
-      "verification": "Trang History của UF/IFAS. Mọi subdomain quan sát được đều là đơn vị IFAS: edis.ifas.ufl.edu (EDIS), sfyl.ifas.ufl.edu, ask.ifas.ufl.edu. Mức xác minh: tìm kiếm giới hạn đúng domain ngày 2026-12-08 (kết quả là trang nằm trong domain, tiêu đề nêu đúng tổ chức); evidenceUrl là URL đã thấy trong kết quả. Chưa mở trực tiếp trang.",
-      "evidenceUrl": "https://ifas.ufl.edu/history/",
+      "verification": "Trang History của UF/IFAS. Mọi subdomain quan sát được đều là đơn vị IFAS: edis.ifas.ufl.edu (EDIS), sfyl.ifas.ufl.edu, ask.ifas.ufl.edu. UF/IFAS lập 1964. Trang bằng chứng thấy ở subdomain sfyl.ifas.ufl.edu, cùng domain gốc ifas.ufl.edu. Xác minh: web-search giới hạn domain ngày 2026-12-08 do điều phối viên thực hiện (trang nằm trong domain, nêu đúng tổ chức); evidenceUrl là URL đã thấy trong kết quả. Develop không có web nên không mở lại trực tiếp.",
+      "evidenceUrl": "https://sfyl.ifas.ufl.edu/who-we-are/history-of-ufifas-extension/",
       "verifiedAt": "2026-12-08"
     },
     {
@@ -188,8 +178,8 @@
       "tier": 2,
       "scope": "organization",
       "reason": "Trường/viện nông nghiệp nhiệt đới của đại học, thuộc nhóm ưu tiên 2 ở 7.5. Chỉ subdomain ctahr, không phải cả hawaii.edu.",
-      "verification": "Trang About của CTAHR. Tên cũ là College of Tropical Agriculture and Human Resources, đổi sang Human Resilience (thông báo của hawaii.edu, 2024-10-30). Có tài liệu rau nhiệt đới. Mức xác minh: tìm kiếm giới hạn đúng domain ngày 2026-12-08 (kết quả là trang nằm trong domain, tiêu đề nêu đúng tổ chức); evidenceUrl là URL đã thấy trong kết quả. Chưa mở trực tiếp trang.",
-      "evidenceUrl": "https://www2.ctahr.hawaii.edu/about/index.php",
+      "verification": "Trang About của CTAHR. Tên cũ là College of Tropical Agriculture and Human Resources, đổi sang Human Resilience (thông báo của hawaii.edu, 2024-10-30). Có tài liệu rau nhiệt đới. CTAHR thành lập 1907, đại học land-grant. Xác minh: web-search giới hạn domain ngày 2026-12-08 do điều phối viên thực hiện (trang nằm trong domain, nêu đúng tổ chức); evidenceUrl là URL đã thấy trong kết quả. Develop không có web nên không mở lại trực tiếp.",
+      "evidenceUrl": "https://www.ctahr.hawaii.edu/about/history.php",
       "verifiedAt": "2026-12-08"
     },
     {
@@ -198,7 +188,7 @@
       "tier": 2,
       "scope": "organization",
       "reason": "Extension của đại học, thuộc nhóm ưu tiên 2 ở 7.5. Chỉ subdomain agrilifeextension.",
-      "verification": "Trang thuộc Texas A&M AgriLife Extension Service (tiêu đề trang). Có hướng dẫn trồng rau vườn nhà. Mức xác minh: tìm kiếm giới hạn đúng domain ngày 2026-12-08 (kết quả là trang nằm trong domain, tiêu đề nêu đúng tổ chức); evidenceUrl là URL đã thấy trong kết quả. Chưa mở trực tiếp trang.",
+      "verification": "Trang thuộc Texas A&M AgriLife Extension Service (tiêu đề trang). Có hướng dẫn trồng rau vườn nhà. Lưu ý: chỉ thấy ấn phẩm làm vườn của Texas A&M AgriLife Extension, evidenceUrl là trang ấn phẩm chứ không phải trang giới thiệu. Xác minh: web-search giới hạn domain ngày 2026-12-08 do điều phối viên thực hiện (trang nằm trong domain, nêu đúng tổ chức); evidenceUrl là URL đã thấy trong kết quả. Develop không có web nên không mở lại trực tiếp.",
       "evidenceUrl": "https://agrilifeextension.tamu.edu/library/gardening/texas-home-vegetable-gardening-guide/",
       "verifiedAt": "2026-12-08"
     }

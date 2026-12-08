@@ -3,13 +3,13 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { validBundle } from '../../src/content/__fixtures__/validBundle.ts';
 import { readContentFromDisk } from './readContentFromDisk.ts';
-import { REAL_WHITELIST, TEST_TODAY, writeTempContent, type TempContent } from './testing.ts';
+import { TEST_TODAY, writeTempContent, type TempContent } from './testing.ts';
 import { validateFromDisk } from './validateFromDisk.ts';
 
 let temp: TempContent | undefined;
 afterEach(() => temp?.cleanup());
 
-const paths = (dataDir: string) => ({ dataDir, whitelistPath: REAL_WHITELIST });
+const paths = (dataDir: string) => ({ dataDir, whitelistPath: temp!.whitelistPath });
 
 describe('readContentFromDisk', () => {
   it('đọc thư mục hợp lệ và ghép thành gói', () => {

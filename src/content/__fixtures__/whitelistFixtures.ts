@@ -120,3 +120,23 @@ export const WHITELIST_FAIL_FIXTURES: WhitelistFixture[] = [
     },
   },
 ];
+
+/**
+ * Whitelist cho test fixture: whitelist thật + một mục `gov.vn` gov-wide GIẢ LẬP, để kiểm đường mã
+ * `scope: "gov-wide"` / GOV_UNIT_MISSING. Whitelist thật hiện KHÔNG chứa `gov.vn` (đã bỏ vì quá rộng).
+ */
+export function whitelistWithGovWide(
+  real: { entries: unknown[] } & Record<string, unknown>,
+): Draft {
+  return {
+    ...real,
+    entries: [
+      ...real.entries,
+      {
+        ...validEntry('gov.vn', 1),
+        scope: 'gov-wide',
+        evidenceUrl: 'https://sonnmt.hanoi.gov.vn/fixture',
+      },
+    ],
+  };
+}

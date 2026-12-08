@@ -4,6 +4,8 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { ContentBundle } from '../../src/content/index.ts';
 import { validBundle } from '../../src/content/__fixtures__/validBundle.ts';
+import realWhitelist from '../../src/content/whitelist/source-whitelist.json' with { type: 'json' };
+import { whitelistWithGovWide } from '../../src/content/__fixtures__/whitelistFixtures.ts';
 
 export const REPO_ROOT = resolve(import.meta.dirname, '../..');
 export const REAL_DATA_DIR = join(REPO_ROOT, 'src/content/data');
@@ -13,6 +15,8 @@ export const TEST_TODAY = '2026-12-08';
 export interface TempContent {
   dir: string;
   dataDir: string;
+  /** Whitelist thật + mục gov.vn gov-wide giả lập (fixture dùng nguồn sonnmt.hanoi.gov.vn). */
+  whitelistPath: string;
   cleanup: () => void;
 }
 
@@ -29,5 +33,12 @@ export function writeTempContent(bundle: ContentBundle = validBundle()): TempCon
   for (const plant of bundle.plants) {
     writeFileSync(join(dataDir, 'plants', `${plant.slug}.json`), JSON.stringify(plant));
   }
-  return { dir, dataDir, cleanup: () => rmSync(dir, { recursive: true, force: true }) };
+  const whitelistPath = join(dir, 'whitelist.json');
+  writeFileSync(whitelistPath, JSON.stringify(whitelistWithGovWide(realWhitelist)));
+  return {
+    dir,
+    dataDir,
+    whitelistPath,
+    cleanup: () => rmSync(dir, { recursive: true, force: true }),
+  };
 }

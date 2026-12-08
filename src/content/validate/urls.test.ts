@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import whitelist from '../whitelist/source-whitelist.json';
+import realWhitelist from '../whitelist/source-whitelist.json';
+import { whitelistWithGovWide } from '../__fixtures__/whitelistFixtures.ts';
 import type { WhitelistEntry } from '../schema/whitelist.ts';
 import { checkSourceUrl, hostMatchesDomain, matchWhitelist } from './urls.ts';
 
-const entries = whitelist.entries as WhitelistEntry[];
+// Whitelist thật + mục gov.vn gov-wide giả lập (whitelist thật không có gov.vn).
+const entries = whitelistWithGovWide(realWhitelist).entries as WhitelistEntry[];
 const check = (url: string, tier = 2, agricultureUnit?: string) =>
   checkSourceUrl({ url, tier, agricultureUnit }, entries);
 
@@ -118,6 +120,19 @@ describe('matchWhitelist: ranh giới nhãn và mục dài nhất', () => {
     expect(matchWhitelist('sonnmt.hanoi.gov.vn', list)?.domain).toBe('gov.vn');
     // Thứ tự khai báo không đổi kết quả.
     expect(matchWhitelist('dwrm.mae.gov.vn', [...list].reverse())?.domain).toBe('mae.gov.vn');
+  });
+
+  it('whitelist thật không chứa gov.vn: sonnmt.hanoi.gov.vn bị từ chối', () => {
+    const real = realWhitelist.entries as WhitelistEntry[];
+    expect(matchWhitelist('sonnmt.hanoi.gov.vn', real)).toBeUndefined();
+    expect(
+      checkSourceUrl(
+        { url: 'https://sonnmt.hanoi.gov.vn/x', tier: 1, agricultureUnit: 'Sở' },
+        real,
+      ),
+    ).toMatchObject({
+      code: 'DOMAIN_NOT_WHITELISTED',
+    });
   });
 
   it('không khớp mục nào thì trả undefined', () => {

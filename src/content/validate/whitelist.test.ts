@@ -55,31 +55,38 @@ describe('AC-T3a-1: file whitelist thật', () => {
     expect(result.ok).toBe(true);
   });
 
-  it('có đủ 20 domain ở mục 7.2, không domain nào khác', () => {
-    expect(entries.map((e) => e.domain).sort()).toEqual(
-      [
-        'mae.gov.vn',
-        'khuyennongvn.gov.vn',
-        'gov.vn',
-        'vaas.vn',
-        'favri.org.vn',
-        'vnua.edu.vn',
-        'hcmuaf.edu.vn',
-        'huaf.edu.vn',
-        'coa.ctu.edu.vn',
-        'fao.org',
-        'rhs.org.uk',
-        'worldveg.org',
-        'extension.umn.edu',
-        'extension.psu.edu',
-        'extension.umd.edu',
-        'extension.oregonstate.edu',
-        'extension.illinois.edu',
-        'ifas.ufl.edu',
-        'ctahr.hawaii.edu',
-        'agrilifeextension.tamu.edu',
-      ].sort(),
-    );
+  const SECTION_7_2 = [
+    'mae.gov.vn',
+    'khuyennongvn.gov.vn',
+    'gov.vn',
+    'vaas.vn',
+    'favri.org.vn',
+    'vnua.edu.vn',
+    'hcmuaf.edu.vn',
+    'huaf.edu.vn',
+    'coa.ctu.edu.vn',
+    'fao.org',
+    'rhs.org.uk',
+    'worldveg.org',
+    'extension.umn.edu',
+    'extension.psu.edu',
+    'extension.umd.edu',
+    'extension.oregonstate.edu',
+    'extension.illinois.edu',
+    'ifas.ufl.edu',
+    'ctahr.hawaii.edu',
+    'agrilifeextension.tamu.edu',
+  ];
+
+  it('mọi domain thuộc danh sách mục 7.2 và không trùng nhau', () => {
+    const domains = entries.map((e) => e.domain);
+    for (const domain of domains) expect(SECTION_7_2, domain).toContain(domain);
+    expect(new Set(domains).size).toBe(domains.length);
+    expect(domains.length).toBeGreaterThan(0);
+  });
+
+  it('gov.vn (bare) KHÔNG có trong whitelist: quá rộng, chưa có bằng chứng xác minh', () => {
+    expect(entries.map((e) => e.domain)).not.toContain('gov.vn');
   });
 
   it('mỗi mục có đủ trường, tier 1 hoặc 2, verification >= 20 ký tự', () => {
@@ -116,10 +123,15 @@ describe('AC-T3a-1: file whitelist thật', () => {
     }
   });
 
-  it('gov.vn là mục duy nhất có scope gov-wide', () => {
-    const govWide = entries.filter((e) => e.scope === 'gov-wide');
-    expect(govWide.map((e) => e.domain)).toEqual(['gov.vn']);
-    expect(entries.find((e) => e.domain === 'gov.vn')?.tier).toBe(1);
+  it('không có mục gov-wide nào (gov.vn đã bỏ); validator vẫn hỗ trợ scope gov-wide cho gov.vn', () => {
+    expect(entries.filter((e) => e.scope === 'gov-wide')).toEqual([]);
+  });
+
+  it('mỗi mục ghi nguồn xác minh web-search và verifiedAt 2026-12-08', () => {
+    for (const entry of entries) {
+      expect(entry.verification, entry.domain).toContain('web-search');
+      expect(entry.verifiedAt).toBe('2026-12-08');
+    }
   });
 
   it('không có domain thuộc mục 7.3 (đã cân nhắc nhưng không đưa vào)', () => {
@@ -137,10 +149,11 @@ describe('AC-T3a-1: file whitelist thật', () => {
     for (const domain of banned) expect(entries.map((e) => e.domain)).not.toContain(domain);
   });
 
-  it('mọi domain dùng trong fixture nội dung có trong whitelist thật', () => {
+  it('mọi domain dùng trong fixture nội dung có trong whitelist thật (trừ gov.vn giả lập)', () => {
     const domains = entries.map((e) => e.domain);
     for (const source of validBundle().sources) {
       const host = new URL(source.url).hostname;
+      if (host.endsWith('.gov.vn')) continue;
       expect(
         domains.some((d) => hostMatchesDomain(host, d)),
         host,

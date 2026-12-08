@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import whitelist from '../whitelist/source-whitelist.json';
+import realWhitelist from '../whitelist/source-whitelist.json';
+import { whitelistWithGovWide } from '../__fixtures__/whitelistFixtures.ts';
+
+// Fixture dùng whitelist thật + mục gov.vn giả lập (whitelist thật không có gov.vn).
+const whitelist = whitelistWithGovWide(realWhitelist);
 import { ALL_FAIL_FIXTURES, PASS_FIXTURES, type Fixture } from '../__fixtures__/fixtures.ts';
 import {
   FIXTURE_SLUG,
@@ -64,6 +68,12 @@ describe('AC-T3a-3: fixture PASS', () => {
   it('P11 (hai cây chung nguồn) đếm 2 cây, 4 nguồn, 38 khối', () => {
     const result = run(PASS_FIXTURES.find((f) => f.id === 'P11')!.build());
     expect(result).toMatchObject({ ok: true, stats: { plants: 2, sources: 4, blocks: 38 } });
+  });
+
+  it('whitelist thật từ chối nguồn sonnmt.hanoi.gov.vn (gov.vn không nằm trong whitelist)', () => {
+    const result = validateContent(validBundle(), realWhitelist, ctx);
+    if (result.ok) throw new Error('phải lỗi');
+    expect(result.errors.map((e) => e.code)).toEqual(['DOMAIN_NOT_WHITELISTED']);
   });
 
   it('P7 dùng nguồn gov.vn có agricultureUnit', () => {

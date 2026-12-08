@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { build } from 'vite';
 import { validBundle } from '../../src/content/__fixtures__/validBundle.ts';
-import { REAL_WHITELIST, TEST_TODAY, writeTempContent, type TempContent } from './testing.ts';
+import { TEST_TODAY, writeTempContent, type TempContent } from './testing.ts';
 import { validateContentPlugin } from './vite-plugin-validate-content.ts';
 
 let temp: TempContent | undefined;
@@ -20,7 +20,7 @@ async function runBuild(dataDir: string, logs: string[] = []) {
     plugins: [
       validateContentPlugin({
         dataDir,
-        whitelistPath: REAL_WHITELIST,
+        whitelistPath: temp!.whitelistPath,
         today: () => TEST_TODAY,
         log: (line) => logs.push(line),
       }),

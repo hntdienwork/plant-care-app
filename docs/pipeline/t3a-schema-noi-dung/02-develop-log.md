@@ -90,3 +90,37 @@ Không chạy `npm ci` (dùng `node_modules` sẵn có; `npm install --save-exac
 - `structure.ts`: ánh xạ lỗi Zod sang mã dự án bằng cách tra dữ liệu thô theo `path` (missing/empty/sai kiểu). Phụ thuộc hình dạng issue của Zod 4.6.7 (đã ghim, test fixture x21 xác nhận Zod báo cả key lạ lẫn thiếu key).
 - `relations.ts`: Measure kiểm theo bảng 5.3.2 (`positiveMin` cho `stage.duration`/`daysToHarvest`; offset cho phép 0).
 - R-3 (con số trong văn bản tự do) vẫn chưa được máy kiểm, đúng như phân tích.
+
+---
+
+# Vòng 2 - cập nhật whitelist theo xác minh của điều phối viên
+
+Nguồn thay đổi: tin nhắn của điều phối viên (agent chạy pipeline). Không có danh sách lỗi review vòng 1 nào được chuyển cho develop, nên không có lỗi review để xử lý ở vòng này; chỉ làm đúng 5 việc điều phối viên giao. Không đụng sang T3b.
+
+## Nguồn xác minh whitelist (thay cho cảnh báo của vòng 1)
+
+Điều phối viên tự xác minh bằng WebSearch giới hạn theo domain ngày 2026-12-08 (develop vẫn không có web, không tự kiểm lại được). Develop chỉ ghi lại đúng những gì điều phối viên báo đã thấy:
+
+- 19 domain được giữ: mae.gov.vn, khuyennongvn.gov.vn, vaas.vn, favri.org.vn, vnua.edu.vn, hcmuaf.edu.vn, huaf.edu.vn, coa.ctu.edu.vn, fao.org, rhs.org.uk, worldveg.org, extension.umn.edu, extension.psu.edu, extension.umd.edu, extension.oregonstate.edu, extension.illinois.edu, ifas.ufl.edu, ctahr.hawaii.edu, agrilifeextension.tamu.edu.
+- Mỗi mục: `verification` bắt đầu cụm "web-search" kèm thông tin điều phối viên nêu (vd vaas.vn: trang vẫn ghi trực thuộc Bộ NN&PTNT cũ; agrilifeextension.tamu.edu: evidence là trang ấn phẩm làm vườn chứ không phải trang giới thiệu), `verifiedAt` = 2026-12-08. (Trường `verification` phải >= 20 ký tự theo validator nên không ghi riêng "web-search".)
+- `evidenceUrl` đổi theo kết quả thấy thật: ifas.ufl.edu -> `https://sfyl.ifas.ufl.edu/who-we-are/history-of-ufifas-extension/` (subdomain của ifas.ufl.edu), ctahr.hawaii.edu -> `https://www.ctahr.hawaii.edu/about/history.php`. Các mục còn lại giữ `evidenceUrl` cũ (điều phối viên xác nhận trùng URL ở mục 7.2). Test vẫn kiểm hostname của `evidenceUrl` thuộc `domain`.
+- **Đã bỏ `gov.vn` (bare)**: không có evidenceUrl xác nhận và domain quá rộng. Whitelist thật hiện **không có mục `gov-wide`**. Validator vẫn hỗ trợ `scope: "gov-wide"` (chỉ cho `gov.vn`) và `GOV_UNIT_MISSING` để dùng khi cần. Nguồn gov.vn cụ thể thêm sau bằng mục riêng kèm bằng chứng.
+
+## Thay đổi mã và test
+
+- `src/content/whitelist/source-whitelist.json`: 19 mục như trên.
+- `src/content/validate/whitelist.test.ts`: bỏ "đủ 20 domain", thay bằng "mọi domain thuộc danh sách 7.2, không trùng"; thêm test gov.vn bare KHÔNG có trong whitelist, không có mục gov-wide, mọi mục có "web-search" và `verifiedAt` 2026-12-08. Test "không có domain mục 7.3" giữ nguyên.
+- Fixture dùng nguồn `sonnmt.hanoi.gov.vn` (S4, P7, x4 `GOV_UNIT_MISSING`) cần một mục gov-wide: thêm `whitelistWithGovWide()` trong `src/content/__fixtures__/whitelistFixtures.ts` (whitelist thật + mục `gov.vn` giả lập, chỉ dùng trong test). `validateContent.test.ts`, `urls.test.ts` và `tools/content/testing.ts` (ghi whitelist tạm cho test đọc đĩa/plugin) dùng nó. Thêm 2 test chứng minh whitelist **thật** từ chối `sonnmt.hanoi.gov.vn` (`DOMAIN_NOT_WHITELISTED`).
+- `src/content/README.md`: ghi rõ whitelist hiện không có `gov.vn`.
+- File phân tích `01-phan-tich.md` (mục 7.2, AC-T3a-1 nói 20 domain) **không sửa**: đó là tài liệu của người phân tích; việc bỏ gov.vn là quyết định của điều phối viên ghi ở đây. Review/QC cần hiểu AC "đủ 20 domain" nay là 19.
+
+## Lệnh đã chạy (sau thay đổi)
+
+| Lệnh | Kết quả |
+|---|---|
+| `npm run lint` / `format:check` / `typecheck` | exit 0 |
+| `npm test` | 24 file, 566 test pass |
+| `npm run validate:content` | `Hợp lệ: 0 cây, 0 nguồn, 0 khối có nguồn, contentVersion 1` |
+| `npm run test:e2e` | exit 0 (102 passed, 18 skipped có sẵn) |
+| `npm run build` (sau e2e) | exit 0 |
+| grep `__PLANT_CARE_E2E__`, `cay-mau-kiem-thu`, `zod` trong `dist/` | cả ba exit=1 |
