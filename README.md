@@ -31,17 +31,18 @@ Nếu cổng 5173 đang bận, lệnh `npm run dev` sẽ báo lỗi (không tự
 
 ## Các lệnh (npm scripts)
 
-| Lệnh                   | Việc làm                                                                                     |
-| ---------------------- | -------------------------------------------------------------------------------------------- |
-| `npm run dev`          | Chạy dev server tại http://localhost:5173                                                    |
-| `npm run lint`         | ESLint toàn bộ mã nguồn, test và file cấu hình. Có warning hay error đều fail                |
-| `npm run format`       | Prettier định dạng lại toàn bộ file                                                          |
-| `npm run format:check` | Prettier chỉ kiểm tra, file sai định dạng thì fail                                           |
-| `npm run typecheck`    | `tsc` không emit cho mã nguồn (`tsconfig.app.json`) và config + test (`tsconfig.node.json`)  |
-| `npm test`             | Vitest chạy unit test một lần (không watch)                                                  |
-| `npm run test:e2e`     | Playwright: tự `build` (bản có hook e2e), tự mở `preview` rồi chạy test e2e                  |
-| `npm run build`        | Typecheck rồi build production ra thư mục `dist/`. Lỗi type thì build fail                   |
-| `npm run preview`      | Phục vụ `dist/` tại **http://localhost:4173** (cổng cố định). Cần chạy `npm run build` trước |
+| Lệnh                       | Việc làm                                                                                                  |
+| -------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `npm run dev`              | Chạy dev server tại http://localhost:5173                                                                 |
+| `npm run lint`             | ESLint toàn bộ mã nguồn, test và file cấu hình. Có warning hay error đều fail                             |
+| `npm run format`           | Prettier định dạng lại toàn bộ file                                                                       |
+| `npm run format:check`     | Prettier chỉ kiểm tra, file sai định dạng thì fail                                                        |
+| `npm run typecheck`        | `tsc` không emit cho mã nguồn (`tsconfig.app.json`) và config + test (`tsconfig.node.json`)               |
+| `npm test`                 | Vitest chạy unit test một lần (không watch)                                                               |
+| `npm run test:e2e`         | Playwright: tự `build` (bản có hook e2e), tự mở `preview` rồi chạy test e2e                               |
+| `npm run validate:content` | Đọc `src/content/data` + whitelist và validate (in dòng thống kê hoặc các dòng lỗi, lỗi thì thoát khác 0) |
+| `npm run build`            | Typecheck, validate nội dung, rồi build production ra `dist/`. Lỗi type hoặc nội dung sai thì build fail  |
+| `npm run preview`          | Phục vụ `dist/` tại **http://localhost:4173** (cổng cố định). Cần chạy `npm run build` trước              |
 
 Kiểm tra đầy đủ trước khi gửi code:
 
@@ -88,20 +89,24 @@ src/
   styles/                CSS gốc, Tailwind
   data/                  tầng dữ liệu người dùng. UI chỉ import từ entry công khai src/data (index.ts)
     repositories/        interface repository, implementation IndexedDB (Dexie) và in-memory. Xem README trong thư mục
-  content/               GIỮ CHỖ cho nội dung tĩnh + whitelist nguồn (T3a/T3b). Chỉ có README
-  domain/                GIỮ CHỖ cho logic nghiệp vụ thuần (T3a/T6). Chỉ có README
+  content/               nội dung tĩnh: schema (Zod), whitelist nguồn, validate, dữ liệu data/ (T3b thêm cây). Xem README trong thư mục
+  domain/                logic nghiệp vụ thuần. Hiện có measure.ts (R11: khoảng/mâu thuẫn -> tần suất, thời lượng)
+tools/
+  content/               mã chỉ chạy ở Node: đọc nội dung từ đĩa, Vite plugin validate-content, test dữ liệu thật
 tests/
   e2e/                   test Playwright (*.spec.ts)
 docs/                    tài liệu phân tích, log pipeline
 vercel.json              cấu hình Vercel: SPA fallback về index.html
 ```
 
-Quy tắc của các thư mục giữ chỗ nằm trong README của từng thư mục.
+Quy tắc của từng thư mục nằm trong README của thư mục đó.
 
 ### Quy ước test
 
-- **Unit test** đặt **cạnh mã nguồn** trong `src/`, tên `*.test.ts` hoặc `*.test.tsx`. Vitest chỉ chạy các file `src/**/*.test.{ts,tsx}`.
-  - Test tầng dữ liệu (`src/data/**/*.test.ts`) chạy ở môi trường `node` (project `data`). Các test khác chạy ở `jsdom` (project `ui`).
+- **Unit test** đặt **cạnh mã nguồn** trong `src/`, tên `*.test.ts` hoặc `*.test.tsx`. Vitest chạy `src/**/*.test.{ts,tsx}` và `tools/**/*.test.ts`.
+  - Test tầng dữ liệu (`src/data/**/*.test.ts`) chạy ở môi trường `node` (project `data`).
+  - Test nội dung và logic thuần (`src/content/**`, `src/domain/**`) và `tools/**/*.test.ts` chạy ở `node` (project `content`).
+  - Các test còn lại chạy ở `jsdom` (project `ui`).
 - **E2E test** đặt trong `tests/e2e/`, tên `*.spec.ts`. Playwright chỉ chạy thư mục này.
 
 ## Đưa app lên Vercel (staging)

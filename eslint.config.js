@@ -148,7 +148,7 @@ export default tseslint.config(
     rules: storageBoundaryRules(false),
   },
   {
-    files: ['*.{js,ts}', 'tests/**/*.ts'],
+    files: ['*.{js,ts}', 'tests/**/*.ts', 'tools/**/*.ts'],
     languageOptions: {
       globals: globals.node,
     },

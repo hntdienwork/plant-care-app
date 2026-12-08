@@ -22,5 +22,11 @@
     "noUncheckedIndexedAccess": true,
     "noImplicitOverride": true
   },
-  "include": ["vite.config.ts", "playwright.config.ts", "eslint.config.js", "tests/**/*.ts"]
+  "include": [
+    "vite.config.ts",
+    "playwright.config.ts",
+    "eslint.config.js",
+    "tests/**/*.ts",
+    "tools/**/*.ts"
+  ]
 }
