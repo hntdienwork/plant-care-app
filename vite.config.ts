@@ -28,12 +28,26 @@ export default defineConfig({
         },
       },
       {
+        // Nội dung tĩnh (schema/validate), logic thuần và công cụ build chạy ở môi trường node
+        // để URL/fs giống lúc build thật (tránh khác biệt với URL của jsdom).
+        extends: true,
+        test: {
+          name: 'content',
+          environment: 'node',
+          include: ['src/content/**/*.test.ts', 'src/domain/**/*.test.ts', 'tools/**/*.test.ts'],
+        },
+      },
+      {
         extends: true,
         test: {
           name: 'ui',
           environment: 'jsdom',
           include: ['src/**/*.test.{ts,tsx}'],
-          exclude: ['src/data/**/*.test.ts'],
+          exclude: [
+            'src/data/**/*.test.ts',
+            'src/content/**/*.test.ts',
+            'src/domain/**/*.test.ts',
+          ],
         },
       },
     ],
