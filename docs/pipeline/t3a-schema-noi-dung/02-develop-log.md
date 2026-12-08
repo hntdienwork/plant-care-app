@@ -53,7 +53,7 @@ Sửa:
 - Mã lỗi thêm `FILE_UNEXPECTED` (file lạ trong `plants/`), vì bảng 9.2 không có mã cho ca này mà 12.7 yêu cầu "lỗi".
 - Phân loại mã `WL_*` mà phân tích không nêu rõ: `verification` ngắn hơn 20 ký tự và thiếu `organization`/`reason`/`verification`/`evidenceUrl` -> `WL_FIELD_MISSING`; `tier: 3`, `verifiedAt` tương lai/sai định dạng, key lạ -> `WL_SCHEMA_INVALID`; `evidenceUrl` dùng http hoặc khác domain -> `WL_EVIDENCE_MISMATCH`; subdomain khác tier với mục cha -> `WL_DOMAIN_DUPLICATE`. Khi `domain` đã lỗi thì bỏ qua kiểm `evidenceUrl` (tránh lỗi dây chuyền).
 - Fixture P6 tách thành P6a-d (một fixture một URL) vì mỗi URL cần một Source riêng. P3-P5, P7, P9, P12 dựng trên `validBundle()` (đã chứa đồng thuận, gov.vn, offset min 0, CC-BY).
-- Fixture FAIL tổng cộng: 24 + 38 (b9, c, d, e) + 7 + 12 + 18 + 30 (x1-x28, x24 tách a/b/c) = đủ theo mục 12; test đếm số lượng từng nhóm.
+- Fixture FAIL tổng cộng: 24 + 34 (b1-b9, c, d, e) + 7 + 12 + 18 + 30 (x1-x28, x24 tách a/b/c) = 125, đủ theo mục 12; test đếm số lượng từng nhóm.
 - `validate:content` chạy `vitest run --project content --silent=false tools/content/real-content.test.ts` (một test dữ liệu thật). `--silent=false` cần thiết vì môi trường này mặc định ẩn console.log của test.
 - Các import trong `src/content/**`, `src/domain`, `tools/**` có đuôi `.ts`: để Vite không in cảnh báo `configLoader: 'native'` khi `vite.config.ts` nạp plugin (mọi file trong chuỗi import của config phải có đuôi). Hai tsconfig đã bật `allowImportingTsExtensions`.
 - Nếu pha 0/đọc đĩa có lỗi thì chỉ báo các lỗi đó (không validate tiếp) để tránh lỗi dây chuyền.
