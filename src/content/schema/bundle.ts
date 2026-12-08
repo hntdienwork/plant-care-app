@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { PlantSchema } from './plant';
-import { SourceSchema } from './source';
+import { PlantSchema } from './plant.ts';
+import { SourceSchema } from './source.ts';
 
 /** Gói nội dung = meta.json + sources.json + plants/<slug>.json. */
 export const ContentBundleSchema = z.strictObject({

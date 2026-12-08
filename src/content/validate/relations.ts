@@ -1,14 +1,14 @@
-import type { Measure, Plant, Source } from '../schema';
+import type { Measure, Plant, Source } from '../schema/index.ts';
 import {
   MEASURE_FIELD_RULES,
   UNIT_INFO,
   type MeasureFieldRule,
   type Unit,
-} from '../schema/measure';
-import type { ContentBundle } from '../schema';
-import type { WhitelistEntry } from '../schema/whitelist';
-import { PLANT_LEVEL, splitPath, type ContentError, type ContentErrorCode } from './errors';
-import { checkSourceUrl } from './urls';
+} from '../schema/measure.ts';
+import type { ContentBundle } from '../schema/index.ts';
+import type { WhitelistEntry } from '../schema/whitelist.ts';
+import { PLANT_LEVEL, splitPath, type ContentError, type ContentErrorCode } from './errors.ts';
+import { checkSourceUrl } from './urls.ts';
 
 interface Located {
   /** Đường dẫn đầy đủ tới Measure, vd `frequency` hoặc `figures[0].measure`. */

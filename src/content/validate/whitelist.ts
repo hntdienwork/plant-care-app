@@ -1,7 +1,7 @@
-import { isRealLocalDate } from '../schema/primitives';
-import type { SourceWhitelist, WhitelistEntry } from '../schema/whitelist';
-import type { ContentError, ContentErrorCode } from './errors';
-import { hostMatchesDomain } from './urls';
+import { isRealLocalDate } from '../schema/primitives.ts';
+import type { SourceWhitelist, WhitelistEntry } from '../schema/whitelist.ts';
+import type { ContentError, ContentErrorCode } from './errors.ts';
+import { hostMatchesDomain } from './urls.ts';
 
 /** Mục 7.1: suffix chung bị từ chối (gov.vn được plan cho phép nên không nằm trong danh sách). */
 export const GENERIC_SUFFIXES: readonly string[] = [

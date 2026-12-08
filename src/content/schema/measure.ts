@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { SourceIdsSchema } from './primitives';
+import { SourceIdsSchema } from './primitives.ts';
 
 /** Mục 5.3.1: đơn vị, dimension và giới hạn hợp lý (chỉ để bắt lỗi gõ nhầm). */
 export interface UnitInfo {

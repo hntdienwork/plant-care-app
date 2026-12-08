@@ -1,8 +1,8 @@
-import type { ContentBundle } from '../schema';
-import type { ContentError } from './errors';
-import { checkRelations, countBlocks } from './relations';
-import { checkStructure } from './structure';
-import { validateWhitelist } from './whitelist';
+import type { ContentBundle } from '../schema/index.ts';
+import type { ContentError } from './errors.ts';
+import { checkRelations, countBlocks } from './relations.ts';
+import { checkStructure } from './structure.ts';
+import { validateWhitelist } from './whitelist.ts';
 
 export interface ContentStats {
   plants: number;

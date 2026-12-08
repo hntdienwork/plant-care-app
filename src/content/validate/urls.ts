@@ -1,5 +1,5 @@
-import type { WhitelistEntry } from '../schema/whitelist';
-import type { ContentErrorCode } from './errors';
+import type { WhitelistEntry } from '../schema/whitelist.ts';
+import type { ContentErrorCode } from './errors.ts';
 
 /**
  * Mục 8: khớp domain chống giả mạo. `hostname` đã được trình phân tích WHATWG chuẩn hoá

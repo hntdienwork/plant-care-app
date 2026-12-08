@@ -15,6 +15,7 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.node.json --noEmit",
     "test": "vitest run",
+    "validate:content": "vitest run --project content --silent=false tools/content/real-content.test.ts",
     "test:e2e": "playwright test",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview --port 4173 --strictPort"

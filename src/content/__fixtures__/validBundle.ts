@@ -2,7 +2,7 @@
  * CHỈ DÙNG TRONG TEST (không phát hành, không import từ code của app).
  * Số liệu là số giả, nội dung không phải hướng dẫn trồng cây.
  */
-import type { ContentBundle } from '../schema';
+import type { ContentBundle } from '../schema/index.ts';
 
 /** Kiểu lỏng để fixture xoá/đổi key tuỳ ý. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

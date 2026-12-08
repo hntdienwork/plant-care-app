@@ -1,6 +1,6 @@
 import type { z } from 'zod';
-import type { ContentBundleSchema } from './bundle';
-import type { MeasureSchema, MeasureValueSchema } from './measure';
+import type { ContentBundleSchema } from './bundle.ts';
+import type { MeasureSchema, MeasureValueSchema } from './measure.ts';
 import type {
   CareTaskTemplateSchema,
   GrowthStageSchema,
@@ -13,8 +13,8 @@ import type {
   SuppliesBlockSchema,
   TextBlockSchema,
   WaterBlockSchema,
-} from './plant';
-import type { SourceSchema } from './source';
+} from './plant.ts';
+import type { SourceSchema } from './source.ts';
 
 export type ContentBundle = z.infer<typeof ContentBundleSchema>;
 export type Source = z.infer<typeof SourceSchema>;

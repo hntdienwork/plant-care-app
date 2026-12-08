@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import whitelist from '../whitelist/source-whitelist.json';
-import { ALL_FAIL_FIXTURES, PASS_FIXTURES, type Fixture } from '../__fixtures__/fixtures';
+import { ALL_FAIL_FIXTURES, PASS_FIXTURES, type Fixture } from '../__fixtures__/fixtures.ts';
 import {
   FIXTURE_SLUG,
   FIXTURE_TODAY,
   VALID_BUNDLE_BLOCKS,
   validBundle,
-} from '../__fixtures__/validBundle';
-import { formatError, formatErrors, formatPath } from './errors';
-import { validateContent } from './validateContent';
+} from '../__fixtures__/validBundle.ts';
+import { formatError, formatErrors, formatPath } from './errors.ts';
+import { validateContent } from './validateContent.ts';
 
 const ctx = { today: FIXTURE_TODAY };
 const run = (bundle: unknown) => validateContent(bundle, whitelist, ctx);

@@ -1,9 +1,9 @@
-export * from './errors';
+export * from './errors.ts';
 export {
   validateContent,
   formatStats,
   type ContentStats,
   type ContentValidation,
-} from './validateContent';
-export { validateWhitelist, GENERIC_SUFFIXES } from './whitelist';
-export { checkSourceUrl, matchWhitelist, hostMatchesDomain } from './urls';
+} from './validateContent.ts';
+export { validateWhitelist, GENERIC_SUFFIXES } from './whitelist.ts';
+export { checkSourceUrl, matchWhitelist, hostMatchesDomain } from './urls.ts';

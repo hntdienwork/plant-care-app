@@ -4,10 +4,10 @@ import {
   WHITELIST_FAIL_FIXTURES,
   validEntry,
   validWhitelist,
-} from '../__fixtures__/whitelistFixtures';
-import { FIXTURE_TODAY, validBundle } from '../__fixtures__/validBundle';
-import { GENERIC_SUFFIXES, validateWhitelist } from './whitelist';
-import { hostMatchesDomain } from './urls';
+} from '../__fixtures__/whitelistFixtures.ts';
+import { FIXTURE_TODAY, validBundle } from '../__fixtures__/validBundle.ts';
+import { GENERIC_SUFFIXES, validateWhitelist } from './whitelist.ts';
+import { hostMatchesDomain } from './urls.ts';
 
 const run = (raw: unknown) => validateWhitelist(raw, FIXTURE_TODAY);
 

@@ -1,12 +1,12 @@
 import { z } from 'zod';
-import { MeasureSchema } from './measure';
+import { MeasureSchema } from './measure.ts';
 import {
   KeySchema,
   ShortTextSchema,
   SourceIdSchema,
   SourceIdsSchema,
   TextSchema,
-} from './primitives';
+} from './primitives.ts';
 
 /** K11: loại việc chốt ở T3a. */
 export const TASK_TYPES = [

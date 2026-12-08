@@ -8,7 +8,7 @@ import {
   minimalBundle,
   validBundle,
   type Draft,
-} from './validBundle';
+} from './validBundle.ts';
 
 export interface Fixture {
   id: string;

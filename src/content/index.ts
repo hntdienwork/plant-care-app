@@ -18,5 +18,5 @@ export type {
   SuppliesBlock,
   TextBlock,
   WaterBlock,
-} from './schema';
-export type { SourceWhitelist, WhitelistEntry } from './schema/whitelist';
+} from './schema/index.ts';
+export type { SourceWhitelist, WhitelistEntry } from './schema/whitelist.ts';

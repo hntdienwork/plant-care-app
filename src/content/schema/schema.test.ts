@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { ContentBundleSchema } from './bundle';
-import { UNITS, UNIT_INFO } from './measure';
-import { isRealLocalDate } from './primitives';
-import { validBundle } from '../__fixtures__/validBundle';
+import { ContentBundleSchema } from './bundle.ts';
+import { UNITS, UNIT_INFO } from './measure.ts';
+import { isRealLocalDate } from './primitives.ts';
+import { validBundle } from '../__fixtures__/validBundle.ts';
 
 describe('schema nội dung (AC bổ sung B-1)', () => {
   it('validBundle() qua schema', () => {

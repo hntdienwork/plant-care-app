@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import whitelist from '../whitelist/source-whitelist.json';
-import type { WhitelistEntry } from '../schema/whitelist';
-import { checkSourceUrl, hostMatchesDomain, matchWhitelist } from './urls';
+import type { WhitelistEntry } from '../schema/whitelist.ts';
+import { checkSourceUrl, hostMatchesDomain, matchWhitelist } from './urls.ts';
 
 const entries = whitelist.entries as WhitelistEntry[];
 const check = (url: string, tier = 2, agricultureUnit?: string) =>

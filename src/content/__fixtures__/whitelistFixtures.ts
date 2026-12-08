@@ -1,5 +1,5 @@
 /** CHỈ DÙNG TRONG TEST. Mục 12.8: mỗi fixture whitelist lỗi ra đúng mã WL_*. */
-import type { Draft } from './validBundle';
+import type { Draft } from './validBundle.ts';
 
 export function validEntry(domain: string, tier: 1 | 2 = 2): Draft {
   return {

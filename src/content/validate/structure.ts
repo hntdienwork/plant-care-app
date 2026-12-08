@@ -1,7 +1,7 @@
 import type { z } from 'zod';
-import { ContentBundleSchema } from '../schema/bundle';
-import type { ContentBundle } from '../schema';
-import { PLANT_LEVEL, formatPath, type ContentError, type ContentErrorCode } from './errors';
+import { ContentBundleSchema } from '../schema/bundle.ts';
+import type { ContentBundle } from '../schema/index.ts';
+import { PLANT_LEVEL, formatPath, type ContentError, type ContentErrorCode } from './errors.ts';
 
 /** Các tiền tố đường dẫn (trong một cây, không gồm `plants[i]`) là "khối có sources" (mục 5.5). */
 export function blockPrefixLength(path: readonly (string | number)[]): number {

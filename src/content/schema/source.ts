@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { LocalDateSchema, ShortTextSchema, SourceIdSchema } from './primitives';
+import { LocalDateSchema, ShortTextSchema, SourceIdSchema } from './primitives.ts';
 
 /** Mục 5.2. Mọi kiểm tra URL/whitelist/tier nằm ở pha 2 để mỗi lỗi có mã riêng. */
 export const SourceSchema = z.strictObject({
