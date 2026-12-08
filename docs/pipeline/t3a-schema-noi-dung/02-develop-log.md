@@ -95,7 +95,7 @@ Không chạy `npm ci` (dùng `node_modules` sẵn có; `npm install --save-exac
 
 # Vòng 2 - cập nhật whitelist theo xác minh của điều phối viên
 
-Nguồn thay đổi: tin nhắn của điều phối viên (agent chạy pipeline). Không có danh sách lỗi review vòng 1 nào được chuyển cho develop, nên không có lỗi review để xử lý ở vòng này; chỉ làm đúng 5 việc điều phối viên giao. Không đụng sang T3b.
+Nguồn thay đổi: tin nhắn của điều phối viên (agent chạy pipeline). Review vòng 1 (`03-review-log.md`, REVISION_NEEDED) chỉ có 2 mục CẦN SỬA, cả hai được xử lý ở vòng này: (1) AC-T3a-1 chưa xác minh thật: điều phối viên đã xác minh bằng web-search, develop cập nhật `verification`/`evidenceUrl`/`verifiedAt` và bỏ `gov.vn` bare (không có bằng chứng); (2) `whitelist.test.ts` cứng "đủ 20 domain": đã đổi thành "mọi domain thuộc danh sách 7.2, không trùng, không thuộc 7.3" (số domain nay là 19). Không còn lỗi review nào khác. Không đụng sang T3b.
 
 ## Nguồn xác minh whitelist (thay cho cảnh báo của vòng 1)
 
