@@ -75,3 +75,52 @@ Dựng cây `cay-mau-kiem-thu` từ `validBundle()` vào `src/content/data/` r�
 2. **[`src/content/validate/whitelist.test.ts:58`]** Chỉ khi có mục bị bỏ ở mục 1: sửa test "có đủ 20 domain ở mục 7.2, không domain nào khác" thành kiểm "mọi domain nằm trong danh sách 7.2 (tập con)" và không có domain thuộc 7.3, để việc bỏ domain không làm đỏ test. Cập nhật số domain trong develop-log.
 
 Không có lỗi mã nguồn nào khác cần sửa. Sau khi xử lý mục 1, vòng 2 chỉ cần chạy lại `npm test` và đối chiếu danh sách domain.
+
+---
+
+# Vòng 2 (review_round = 2)
+
+Branch `feature/t3a-schema-noi-dung`, HEAD đầu vào `3d43624`. Reviewer vẫn không có công cụ web: không tự xác minh lại domain; chỉ đối chiếu nội dung file với bằng chứng điều phối viên cung cấp (web-search giới hạn domain, 2026-12-08).
+
+## KẾT LUẬN: STATUS: APPROVED
+
+## 1. Lệnh đã chạy thật
+
+| Lệnh | Kết quả |
+|---|---|
+| `npm run lint` | exit 0 (`--max-warnings=0`) |
+| `npm run format:check` | exit 0 |
+| `npm run typecheck` | exit 0 |
+| `npm test` | 24 file, 566 test pass, 0 fail |
+| `npm run validate:content` | exit 0, `Hợp lệ: 0 cây, 0 nguồn, 0 khối có nguồn, contentVersion 1` (3 test pass) |
+| `npm run build` | exit 0, `dist/` tạo thành công |
+| grep `whitelistWithGovWide`, `gov-wide`, `__fixtures__`, `cay-mau-kiem-thu`, `zod` trong `dist/` | exit 1 (không thấy) |
+
+Không chạy lại e2e (vòng 2 không đụng `src/data`, `src/app`); `git status` sạch sau khi chạy.
+
+## 2. Xác nhận lỗi vòng 1
+
+1. Whitelist: ĐÃ XỬ LÝ (chấp nhận).
+   - `source-whitelist.json` có 19 mục, không có `gov.vn`. Mọi mục có `evidenceUrl` https thuộc đúng domain, `verifiedAt: 2026-12-08`, `verification` nêu rõ là web-search giới hạn domain do điều phối viên làm và "develop không mở lại trực tiếp", không ghi điều chưa xác minh.
+   - Khớp bằng chứng điều phối viên: `ifas.ufl.edu` evidenceUrl `https://sfyl.ifas.ufl.edu/who-we-are/history-of-ufifas-extension/`; `ctahr.hawaii.edu` evidenceUrl `https://www.ctahr.hawaii.edu/about/history.php`; `agrilifeextension.tamu.edu` ghi rõ evidenceUrl là trang ấn phẩm làm vườn, không phải trang giới thiệu; `vaas.vn` ghi lưu ý còn ghi trực thuộc Bộ NN&PTNT cũ.
+   - Giới hạn: reviewer không độc lập kiểm lại nội dung các trang; tin vào bằng chứng của điều phối viên. Đây là mức xác minh được chấp nhận theo chỉ đạo.
+2. `whitelist.test.ts`: ĐÃ XỬ LÝ. Test "mọi domain thuộc danh sách 7.2 và không trùng nhau" (tập con, `length > 0`), test "gov.vn không có trong whitelist", test "không có domain thuộc mục 7.3" (dòng 137). Không còn cứng "đủ 20".
+
+## 3. Fixture `whitelistWithGovWide()`
+
+Định nghĩa ở `src/content/__fixtures__/whitelistFixtures.ts:128`, chỉ được import bởi `validateContent.test.ts`, `urls.test.ts`, `tools/content/testing.ts` (helper test). Không có trong bundle: grep `dist/` exit 1. Mục gov.vn giả lập chỉ sống trong bộ nhớ test, không ghi vào file whitelist thật. Đạt.
+
+## 4. Đối chiếu AC T3a
+
+| AC | Kết quả | Ghi chú |
+|---|---|---|
+| AC-T3a-1 | Pass (hiểu là 19 domain, theo quyết định của điều phối viên) | Mục 2 |
+| AC-T3a-2 (a)-(h) | Pass | Không đổi từ vòng 1; test fixture vẫn pass trong 566 test |
+| AC-T3a-3 | Pass | Như vòng 1 |
+| AC-T3a-4 | Pass | `validate:content`, `build` exit 0; kiểm ngược vòng 1 vẫn hợp lệ, diff vòng 2 không đụng plugin |
+| AC-T3a-5 | Pass | `measure.test.ts` pass |
+| B-1 đến B-6 | Pass | Như vòng 1; grep `dist/` sạch |
+
+## CẦN SỬA
+
+Không có.
