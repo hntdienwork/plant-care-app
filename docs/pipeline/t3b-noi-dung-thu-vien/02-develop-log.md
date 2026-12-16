@@ -21,7 +21,7 @@
 
 | # | Quyết định | Cách áp dụng trong dữ liệu |
 |---|---|---|
-| 1 | Giai đoạn thu hoạch của rau dền (RD-23) và húng quế (HQ-10) dùng thời lượng = khoảng cách giữa các lứa thu (chu kỳ lặp). Tạm chấp nhận, chờ người dùng xác nhận | `rau-den` `stages[thu-hoach-hai-tia]` = 2 tuần; `hung-que` `stages[thu-hoach-nhieu-dot]` = 10-15 ngày. `description` của hai giai đoạn ghi rõ là khoảng cách giữa hai lứa thu liên tiếp, lặp lại, không phải tổng thời gian mùa thu. Báo cáo mục 4 và `05` (X2) ghi rõ. Dữ liệu tổ chức để gỡ dễ: mỗi cây một file, nguồn của rau dền (`kndn-rau-den`, `ufifas-hs1407-rau-den`) và húng quế (`hcmuaf-hung-que`, `umn-hung-que`, `rhs-hung-que`, `psu-hung-que`) chỉ do cây đó dùng. Nếu người dùng từ chối: xoá 2 file cây và 6 nguồn trên, sửa báo cáo thành bản beta 1 cây |
+| 1 | Giai đoạn thu hoạch của rau dền (RD-23) và húng quế (HQ-10) dùng thời lượng = khoảng cách giữa các lứa thu (chu kỳ lặp). Đây là X2 (quyết định 1 của orchestrator, khác quyết định 1 ở mục 13 file phân tích): đã được người dùng xác nhận ngày 2026-12-16 | `rau-den` `stages[thu-hoach-hai-tia]` = 2 tuần; `hung-que` `stages[thu-hoach-nhieu-dot]` = 10-15 ngày. `description` của hai giai đoạn ghi rõ là khoảng cách giữa hai lứa thu liên tiếp, lặp lại, không phải tổng thời gian mùa thu. Báo cáo mục 4 và `05` (X2) ghi rõ. Dữ liệu tổ chức để gỡ dễ: mỗi cây một file, nguồn của rau dền (`kndn-rau-den`, `ufifas-hs1407-rau-den`) và húng quế (`hcmuaf-hung-que`, `umn-hung-que`, `rhs-hung-que`, `psu-hung-que`) chỉ do cây đó dùng. |
 | 2 | Rau dền phương án A: 2 giai đoạn từ S1 Đà Nẵng, giai đoạn hái tỉa từ S2 UF/IFAS. S1 là bài đăng lại (nguồn tin gốc Trung tâm Khuyến nông Quảng Nam). Liều phân S1 chỉ dùng phần chữ | Giai đoạn `gieo-uom` (RD-08) và `cay-den-lua-dau` (RD-10) từ `kndn-rau-den`; `thu-hoach-hai-tia` (RD-23) từ `ufifas-hs1407-rau-den`. Bước `stages[thu-hoach-hai-tia].steps[1]` (nguồn S1) nói ngoài ruộng thường nhổ cả cây, ít khi hái tỉa. Báo cáo mục 1 (ghi chú nguồn), mục 4 ghi việc ghép nguồn và bài đăng lại. `fertilizer` chỉ có chữ |
 | 3 | Ớt: không `sunHours`, không `water.frequency`, không con số 12-17 ngày (OT-20), `harvest` lưu cả 2 giá trị (tính từ trồng, không cộng tuổi cây con), không giai đoạn thu hoạch riêng, không số liệu theo ha | Đúng như vậy. Riêng `harvest`: xem cảnh báo 1 |
 | 4 | Húng quế: bỏ con số tưới UMN 7-10 ngày và Illinois ít nhất 1 lần/tuần; giai đoạn ươm chỉ dùng S1; `daysToHarvest` tính từ trồng | Không có `water.frequency`. Nguồn Illinois (S7, S9) không dùng. `stages[uom-cay-con]` = 15-20 ngày (HQ-08, S1). Mâu thuẫn với S3 (6-8 tuần, ươm trong nhà) ghi ở báo cáo mục 2 phần ghi nhận thêm. `daysToHarvest` = 30 ngày từ trồng (HQ-09) |
@@ -278,3 +278,14 @@ Mỗi value của mỗi Measure/figure một dòng. Chỉ số value bắt đầ
 4. Ớt `stages[gieo-uom]`: value 0 gộp VAAS và FAVRI (cùng 30-35 ngày), value 1 là KNQG (32-35 ngày). Đây là mâu thuẫn duy nhất K6 phát hiện, có trong báo cáo mục 2.
 5. Văn bản bước tưới ớt ở vườn ươm (`stages[gieo-uom].steps[3]`) có số lần tưới dưới dạng figure, không phải `water.frequency` và không phải mẫu việc, nên không sinh lịch tưới.
 6. Văn bản khối tưới của rau dền ghi con số 2 lần mỗi ngày kèm câu "Tài liệu khuyến nông viết cho ruộng rau..." để người đọc biết bối cảnh.
+
+## Vòng 2 (fix theo review vòng 1, commit e22fff5)
+
+| # | Điểm review | Đã sửa |
+|---|---|---|
+| 1 | `docs/content-sources.md` mục 4: câu "chờ người dùng xác nhận" và việc gỡ cây | Thay bằng: người dùng đã xác nhận ngày 2026-12-16 được dùng khoảng cách giữa các lứa thu làm thời lượng giai đoạn thu hoạch, giai đoạn thu hoạch là chu kỳ lặp. Bỏ câu về việc gỡ cây / bản beta 1 cây |
+| 2 | `05-xac-nhan-nguoi-dung.md` X2 và mục 3 | Bảng X2: "Người dùng đã xác nhận 2026-12-16 (thẻ quyết định trong thread)". Mục 3: X2 = chấp nhận, ngày 2026-12-16. Dòng trạng thái vẫn "Chờ xác nhận", ghi rõ còn chờ X1, X3 đến X6. X3 không đổi |
+| 3 | `02-develop-log.md` mục 1, dòng 1 | Gọi là X2 (quyết định 1 của orchestrator, khác quyết định 1 ở mục 13 file phân tích), đã được người dùng xác nhận ngày 2026-12-16. Bỏ câu "Nếu người dùng từ chối…" |
+| 4 | `rau-den.json` `stages[cay-den-lua-dau].commonMistakes.items[0]` (S5) | Đổi thành "Để sâu khoang, sâu xanh, sâu róm gây hại mà không bắt sâu non và ngắt ổ trứng" (bỏ "phá lá", "sớm"). Không đổi khối/nguồn nên báo cáo và bảng truy vết giữ nguyên |
+
+Lệnh đã chạy: `npm test` (26 file, 624 test pass), `npm run validate:content` (3 test pass), `npx prettier --check .` (pass).
