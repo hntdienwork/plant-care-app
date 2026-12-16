@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { mainNav, NAV_LABELS, NAV_PATHS, ROUTES } from './helpers';
 
 // AC-T1-3: bottom nav và bố cục ở 360px, 1024px, 1440px (mỗi viewport là một project Playwright).

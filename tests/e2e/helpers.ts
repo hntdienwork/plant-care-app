@@ -7,7 +7,8 @@ import type { Page } from '@playwright/test';
 export const ROUTES: ReadonlyArray<{ path: string; heading: string }> = [
   { path: '/today', heading: 'Hôm nay' },
   { path: '/my-plants', heading: 'Cây của tôi' },
-  { path: '/my-plants/abc', heading: 'Chi tiết cây của tôi' },
+  // T5 (FR-26): `abc` không phải cây có thật nên là 404 của app. Deep link tới cây thật: routing.spec.ts.
+  { path: '/my-plants/abc', heading: 'Không tìm thấy trang' },
   { path: '/library', heading: 'Thư viện cây' },
   { path: '/library/rau-den', heading: 'Rau dền' },
   { path: '/my-plants/new?species=ot', heading: 'Trồng cây mới' },

@@ -10,14 +10,24 @@ type PhotoRec = Rec & { blob: Blob; thumbnail: Blob };
 
 /** Phần của DataRepositories mà test e2e dùng (khai báo lại để không kéo mã src/ vào tsconfig.node). */
 interface E2eRepositories {
-  plants: { create(input: object): Promise<Rec>; list(): Promise<Rec[]> };
+  plants: {
+    create(input: object): Promise<Rec>;
+    list(): Promise<Rec[]>;
+    getById(id: string): Promise<Rec | null>;
+    update(id: string, patch: object): Promise<Rec>;
+  };
   stageHistory: { create(input: object): Promise<Rec>; listByPlant(id: string): Promise<Rec[]> };
   careTasks: {
     createMany(inputs: object[]): Promise<Rec[]>;
     listByPlant(id: string): Promise<Rec[]>;
+    listByDueDate(query: object): Promise<Rec[]>;
   };
   journal: { create(input: object): Promise<Rec>; listByPlant(id: string): Promise<Rec[]> };
-  photos: { create(input: object): Promise<PhotoRec>; getMany(ids: string[]): Promise<PhotoRec[]> };
+  photos: {
+    create(input: object): Promise<PhotoRec>;
+    getMany(ids: string[]): Promise<PhotoRec[]>;
+    getById(id: string): Promise<PhotoRec | null>;
+  };
   settings: {
     update(patch: object): Promise<Record<string, unknown>>;
     get(): Promise<Record<string, unknown>>;
@@ -153,4 +163,86 @@ export function persistCounterScript(persisted: boolean) {
       return Promise.resolve(false);
     };
   }
+}
+
+/** "Hôm nay" theo múi giờ của trình duyệt (YYYY-MM-DD), để tính ngày kỳ vọng trong test (không viết cứng). */
+export async function browserToday(page: Page): Promise<string> {
+  return page.evaluate(() => {
+    const d = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  });
+}
+
+export interface PlantOverrides {
+  name?: string;
+  speciesSlug?: string;
+  plantingMethod?: string;
+  currentStageKey?: string;
+  startDate?: string;
+  stageEnteredOn?: string;
+  location?: string | null;
+  coverPhotoId?: string | null;
+  status?: 'active' | 'harvested' | 'dead' | 'other';
+  endedOn?: string | null;
+  endReason?: string | null;
+}
+
+/**
+ * T5: tạo nhanh một cây (mặc định rau-den, giai đoạn 1, bắt đầu hôm nay của trình duyệt) kèm 1 StageHistory,
+ * qua hook e2e. Dùng cho test cần sẵn cây mà không đi qua form.
+ */
+export async function createPlantViaHook(
+  page: Page,
+  overrides: PlantOverrides = {},
+): Promise<string> {
+  return page.evaluate(async (o) => {
+    const repos = (window as E2eWindow).__PLANT_CARE_E2E__!;
+    const d = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const today = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const status = o.status ?? 'active';
+    const plant = await repos.plants.create({
+      speciesSlug: o.speciesSlug ?? 'rau-den',
+      name: o.name ?? 'Cây thử',
+      startDate: o.startDate ?? today,
+      plantingMethod: o.plantingMethod ?? 'gieo-uom-roi-cay',
+      location: o.location ?? null,
+      coverPhotoId: o.coverPhotoId ?? null,
+      currentStageKey: o.currentStageKey ?? 'gieo-uom',
+      stageEnteredOn: o.stageEnteredOn ?? o.startDate ?? today,
+      status,
+      endReason: o.endReason ?? null,
+      endedOn: status === 'active' ? null : (o.endedOn ?? today),
+    });
+    await repos.stageHistory.create({
+      plantId: plant.id,
+      stageKey: plant['currentStageKey'],
+      enteredOn: plant['stageEnteredOn'],
+      exitedOn: status === 'active' ? null : plant['endedOn'],
+    });
+    return plant.id;
+  }, overrides);
+}
+
+/** Ảnh nhỏ (PNG thật, giải mã được) tạo trong trình duyệt và lưu qua hook. Trả id ảnh. */
+export async function createPhotoViaHook(page: Page): Promise<string> {
+  return page.evaluate(async () => {
+    const repos = (window as E2eWindow).__PLANT_CARE_E2E__!;
+    const canvas = document.createElement('canvas');
+    canvas.width = 40;
+    canvas.height = 30;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = '#16a34a';
+    ctx.fillRect(0, 0, 40, 30);
+    const blob = await new Promise<Blob>((r) => canvas.toBlob((b) => r(b!), 'image/png'));
+    const photo = await repos.photos.create({
+      blob,
+      thumbnail: blob,
+      mimeType: 'image/png',
+      width: 40,
+      height: 30,
+    });
+    return photo.id;
+  });
 }

@@ -1,4 +1,5 @@
 import { Navigate, type RouteObject } from 'react-router';
+import { EditPlantPage } from '../pages/EditPlantPage';
 import { LibraryPage } from '../pages/LibraryPage';
 import { LibraryPlantPage } from '../pages/LibraryPlantPage';
 import { MyPlantsPage } from '../pages/MyPlantsPage';
@@ -25,6 +26,8 @@ export const routes: RouteObject[] = [
       // `new` khai báo trước `:plantId` và là đoạn tĩnh nên luôn được ưu tiên (FR-32).
       { path: 'my-plants/new', element: <NewPlantPage /> },
       { path: 'my-plants/:plantId', element: <PlantDetailPage /> },
+      // T5 (FR-47): trang sửa. `/my-plants/a/b` khác `edit` vẫn rơi vào 404.
+      { path: 'my-plants/:plantId/edit', element: <EditPlantPage /> },
       { path: 'library', element: <LibraryPage /> },
       { path: 'library/:slug', element: <LibraryPlantPage /> },
       { path: 'settings', element: <SettingsPage /> },

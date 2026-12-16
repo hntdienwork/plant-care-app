@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- spec QC độc lập, dữ liệu JSON đọc thô */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -417,7 +417,9 @@ test.describe('QC T4 - 404 và Trồng cây này', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Trồng cây mới');
     await expect(page).toHaveTitle('Trồng cây mới - Vườn Nhà');
     await expect(page.locator('main')).toContainText('Cây đã chọn: Húng quế');
-    await expect(page.locator('main')).toContainText('Form tạo cây đang được xây dựng.');
+    // T5 (FR-40, AC-T4-8): trang giữ chỗ đã thay bằng form tạo cây thật.
+    await expect(page.locator('main')).not.toContainText('Form tạo cây đang được xây dựng.');
+    await expect(page.getByLabel('Tên cây')).toHaveValue('Húng quế của tôi');
     await expect(
       page
         .getByRole('navigation', { name: 'Điều hướng chính' })
@@ -485,8 +487,9 @@ test.describe('QC T4 - 404 và Trồng cây này', () => {
         page.locator('main').getByRole('link', { name: 'Xem thư viện cây' }),
       ).toHaveAttribute('href', '/library');
     }
+    // T5 (FR-26, FR-40): id không có trong repository là 404 của app.
     await page.goto('/my-plants/abc');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Chi tiết cây của tôi');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Không tìm thấy trang');
     expect(w.problems).toEqual([]);
   });
 });

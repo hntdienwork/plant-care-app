@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './fixtures';
 import { APP_NAME, collectProblems, mainNav } from './helpers';
 
 // T4 - Thư viện cây: danh sách, chi tiết, nguồn tham khảo (AC-4 đến AC-33 phần e2e).
@@ -431,10 +431,18 @@ test.describe('"Trồng cây này" (AC-26, AC-27)', () => {
     });
   }
 
-  test('AC-27: /my-plants/abc vẫn là chi tiết cây của tôi', async ({ page }) => {
+  // T5 (FR-26, FR-40): `/my-plants/:plantId` là trang chi tiết thật; `abc` không có trong repository nên là
+  // 404 của app. Ý kiểm của AC-27 (route `new` không nuốt `:plantId` và ngược lại) vẫn giữ.
+  test('AC-27: /my-plants/abc vẫn đi vào route chi tiết (id không tồn tại -> 404 của app)', async ({
+    page,
+  }) => {
     await page.goto('/my-plants/abc');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Chi tiết cây của tôi');
-    await expect(page.getByTestId('plant-id')).toHaveText('abc');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Không tìm thấy trang');
+    await expect(page).toHaveURL(/\/my-plants\/abc$/);
+    await expect(mainNav(page).getByRole('link', { name: 'Cây của tôi' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
   });
 });
 

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { APP_NAME, collectProblems, mainNav } from './helpers';
 
 // QC T3b vòng 1: thêm dữ liệu 3 cây thật không làm vỡ trang thư viện.
