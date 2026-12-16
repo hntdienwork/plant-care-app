@@ -3,7 +3,7 @@ import { NAV_ITEMS } from './nav-items';
 
 /**
  * Thanh điều hướng dưới cùng. NavLink tự gắn aria-current="page" cho mục active,
- * kể cả khi đang ở trang con (vd /library/rau-muong làm "Thư viện" active).
+ * kể cả khi đang ở trang con (vd /library/rau-den làm "Thư viện" active).
  */
 export function BottomNav() {
   return (

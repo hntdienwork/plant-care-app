@@ -9,7 +9,7 @@ const e2eHooks = process.env.VITE_E2E_HOOKS === 'true';
 
 // https://vite.dev/config/
 export default defineConfig({
-  // Đường dẫn tuyệt đối từ gốc để URL sâu (vd /library/rau-muong) vẫn tải được JS/CSS.
+  // Đường dẫn tuyệt đối từ gốc để URL sâu (vd /library/rau-den) vẫn tải được JS/CSS.
   base: '/',
   plugins: [react(), tailwindcss(), validateContentPlugin()],
   define: {

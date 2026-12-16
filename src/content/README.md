@@ -4,7 +4,7 @@ Dữ liệu **chỉ đọc**, đóng gói cùng app. T3a dựng "hàng rào ch�
 
 ## Quy tắc bắt buộc
 
-- **A4 - Nội dung tách biệt:** UI không import thẳng file dữ liệu thô. Chỉ truy cập qua một module riêng trong thư mục này (T4 viết accessor). `src/content/index.ts` hiện **chỉ export kiểu** (`export type`) để Zod không vào bundle của app.
+- **A4 - Nội dung tách biệt:** UI không import thẳng file dữ liệu thô. Chỉ truy cập qua accessor `library.ts` (T4: `listPlants`, `getPlant`, `listSources`, `getSource`, `getPlantSources`). Accessor chỉ `import type` từ schema. `src/content/index.ts` vẫn **chỉ export kiểu** (`export type`) để Zod không vào bundle của app. Test `tools/content/library-accessor.test.ts` (AC-1) so dữ liệu accessor với `readContentFromDisk`, `tools/content/t4-boundaries.test.ts` (AC-3) chặn import Zod/schema runtime/data trong UI.
 - **Chính sách nguồn (mục 7.5 plan gốc):**
   - Chỉ dùng nguồn chính thống: tier 1 (cơ quan nhà nước, viện/trường nông nghiệp Việt Nam), tier 2 (extension của trường đại học quốc tế cụ thể, FAO, RHS...). Cấm blog, trang bán hàng, diễn đàn, mạng xã hội, Wikipedia, nội dung do AI tạo.
   - Whitelist domain là một file trong repo (S1), không whitelist chung `*.edu`. URL phải là `https://` và hostname **trùng hoặc là subdomain** (theo ranh giới nhãn) của một domain trong whitelist.
@@ -23,6 +23,8 @@ data/                    DỮ LIỆU PHÁT HÀNH
   meta.json              { "contentVersion": 1 }
   sources.json           mảng Source, khai báo MỘT lần, cây tham chiếu bằng id
   plants/<slug>.json     mỗi cây một file, tên file = slug
+library.ts               accessor runtime chỉ đọc cho UI (T4). Đọc data/ bằng import.meta.glob, không dùng Zod
+source-order.ts          đánh số nguồn của một cây theo lần xuất hiện đầu tiên (FR-21 của T4)
 __fixtures__/            CHỈ cho test (bundle hợp lệ gốc và fixture PASS/FAIL). Không import từ mã phát hành
 ```
 
@@ -129,6 +131,6 @@ Thêm domain: mở trang trên domain đó và xác nhận đúng tổ chức, �
 
 ## Ngoài phạm vi (làm ở task khác)
 
-Tra cứu thêm cây ngoài bản beta (cần người dùng quyết định); accessor runtime và UI thư viện (T4); lịch (T6); schema chẩn đoán (T9, mở rộng schema và validate ở đây).
+Tra cứu thêm cây ngoài bản beta (cần người dùng quyết định); lịch (T6); schema chẩn đoán (T9, mở rộng schema và validate ở đây).
 
 Tham khảo: `docs/pipeline/plant-care-mvp/01-phan-tich.md` (mục 7.1, 7.5, 8, task T3a/T3b) và `docs/pipeline/t3a-schema-noi-dung/01-phan-tich.md`.

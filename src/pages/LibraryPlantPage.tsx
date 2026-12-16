@@ -1,18 +1,22 @@
 import { useParams } from 'react-router';
-import { PagePlaceholder } from '../components/PagePlaceholder';
+import { PlantDetail } from '../components/library/PlantDetail';
+import { getPlant, getSourceMap } from '../content/library';
+import { useDocumentTitle } from '../lib/useDocumentTitle';
+import { NotFoundPage } from './NotFoundPage';
+import type { Plant } from '../content/index.ts';
 
-/** Giữ chỗ chi tiết cây trong thư viện. Chấp nhận mọi slug (T4 sẽ trả 404 cho slug không tồn tại). */
+function PlantPage({ plant }: { plant: Plant }) {
+  useDocumentTitle(plant.name);
+  return <PlantDetail plant={plant} sourceMap={getSourceMap()} />;
+}
+
+/**
+ * `/library/:slug`: slug khớp chính xác (phân biệt hoa thường) một cây đã phát hành thì hiện chi tiết.
+ * Không khớp (chưa phát hành, sai hoa thường...) thì hiện đúng trang 404 của app, URL giữ nguyên (FR-20).
+ */
 export function LibraryPlantPage() {
   const { slug = '' } = useParams();
-
-  return (
-    <PagePlaceholder title="Chi tiết cây trong thư viện">
-      <p className="mt-4 text-slate-700">
-        Mã cây trong thư viện:{' '}
-        <code data-testid="library-slug" className="rounded bg-slate-200 px-1.5 py-0.5 break-all">
-          {slug}
-        </code>
-      </p>
-    </PagePlaceholder>
-  );
+  const plant = getPlant(slug);
+  if (!plant) return <NotFoundPage showLibraryLink />;
+  return <PlantPage key={plant.slug} plant={plant} />;
 }
