@@ -83,13 +83,13 @@ public/                  file tĩnh (favicon)
 src/
   main.tsx               điểm vào: mở dữ liệu (IndexedDB) rồi render router
   app/                   khung app: mở dữ liệu + màn đang tải/lỗi (AppRoot), route, layout, bottom nav
-  pages/                 các trang (đang là trang giữ chỗ) và trang 404
-  components/            component UI dùng chung (icon, khung trang giữ chỗ)
-  lib/                   tiện ích chung (tên app, document.title)
+  pages/                 các trang: thư viện cây /library, /library/:slug (T4), trang giữ chỗ khác và trang 404
+  components/            component UI dùng chung (icon, khung trang giữ chỗ). library/: thẻ cây, chi tiết cây, dấu tham chiếu nguồn
+  lib/                   tiện ích chung (tên app, document.title, định dạng/tìm kiếm thư viện)
   styles/                CSS gốc, Tailwind
   data/                  tầng dữ liệu người dùng. UI chỉ import từ entry công khai src/data (index.ts)
     repositories/        interface repository, implementation IndexedDB (Dexie) và in-memory. Xem README trong thư mục
-  content/               nội dung tĩnh: schema (Zod), whitelist nguồn, validate, dữ liệu data/ (T3b thêm cây). Xem README trong thư mục
+  content/               nội dung tĩnh: schema (Zod), whitelist nguồn, validate, dữ liệu data/ (T3b thêm cây), accessor library.ts (T4). Xem README trong thư mục
   domain/                logic nghiệp vụ thuần. Hiện có measure.ts (R11: khoảng/mâu thuẫn -> tần suất, thời lượng)
 tools/
   content/               mã chỉ chạy ở Node: đọc nội dung từ đĩa, Vite plugin validate-content, test dữ liệu thật
@@ -156,14 +156,14 @@ Phần này dành cho người không rành kỹ thuật. Chỉ cần làm **m�
 ### Tự kiểm tra nhanh sau khi deploy
 
 1. Mở URL staging: phải thấy app với tiêu đề **"Hôm nay"** và thanh điều hướng 4 mục ở dưới.
-2. Mở `https://<tên-dự-án>.vercel.app/library/rau-muong`: phải thấy trang **"Chi tiết cây trong thư viện"** có dòng mã `rau-muong`.
+2. Mở `https://<tên-dự-án>.vercel.app/library/rau-den`: phải thấy trang **"Rau dền"** (chi tiết cây trong thư viện, có mục "Nguồn tham khảo").
 3. Ở trang đó, bấm **tải lại trang** (F5 hoặc nút tải lại của trình duyệt): vẫn phải thấy đúng trang của app, **không** phải trang báo lỗi `404: NOT_FOUND` màu đen trắng của Vercel.
 4. Mở `https://<tên-dự-án>.vercel.app/khong-ton-tai`: phải thấy trang **"Không tìm thấy trang"** của app (tiếng Việt, có nút "Về trang Hôm nay").
 
 ### Gặp lỗi thường gặp
 
 - **Build bị lỗi (Deployment failed / Build failed):** đổi Node trong Settings sẽ không có tác dụng vì app đã tự khai báo Node 22. Copy phần log lỗi (tab **Deployments** > bản deploy bị lỗi > **Build Logs**) và gửi cho đội phát triển.
-- **Tải lại một trang sâu (vd `/library/rau-muong`) thì gặp trang `404: NOT_FOUND` của Vercel:** kiểm tra repo trên GitHub có file `vercel.json` ở thư mục gốc (cùng chỗ với `package.json`). Nếu thiếu, báo đội phát triển. Sau khi file có trong repo, Vercel tự deploy lại.
+- **Tải lại một trang sâu (vd `/library/rau-den`) thì gặp trang `404: NOT_FOUND` của Vercel:** kiểm tra repo trên GitHub có file `vercel.json` ở thư mục gốc (cùng chỗ với `package.json`). Nếu thiếu, báo đội phát triển. Sau khi file có trong repo, Vercel tự deploy lại.
 - **Mở URL thì bị đòi đăng nhập Vercel:** bạn đang dùng địa chỉ của một bản deploy riêng lẻ. Dùng địa chỉ trong mục **Domains** (dạng `https://<tên-dự-án>.vercel.app`).
 
 ### URL staging

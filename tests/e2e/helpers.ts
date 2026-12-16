@@ -1,12 +1,16 @@
 import type { Page } from '@playwright/test';
 
-/** Các route ở mục 5 của phân tích T1, kèm heading mong đợi. */
+/**
+ * Các route ở mục 5 của phân tích T1, kèm heading mong đợi.
+ * T4: `/library/<slug>` dùng slug thật (heading là tên cây), thêm `/my-plants/new`.
+ */
 export const ROUTES: ReadonlyArray<{ path: string; heading: string }> = [
   { path: '/today', heading: 'Hôm nay' },
   { path: '/my-plants', heading: 'Cây của tôi' },
   { path: '/my-plants/abc', heading: 'Chi tiết cây của tôi' },
   { path: '/library', heading: 'Thư viện cây' },
-  { path: '/library/rau-muong', heading: 'Chi tiết cây trong thư viện' },
+  { path: '/library/rau-den', heading: 'Rau dền' },
+  { path: '/my-plants/new?species=ot', heading: 'Trồng cây mới' },
   { path: '/settings', heading: 'Cài đặt' },
   { path: '/khong-ton-tai', heading: 'Không tìm thấy trang' },
 ];

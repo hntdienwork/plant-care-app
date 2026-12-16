@@ -1,6 +1,6 @@
 /**
  * Entry công khai của nội dung (A4). T3a chỉ export KIỂU (`export type`) để Zod không vào bundle của app.
- * Accessor runtime (listPlants, getPlant...) thuộc T4.
+ * Accessor runtime (listPlants, getPlant...) nằm ở `library.ts` (T4), không export qua file này.
  */
 export type {
   CareTaskTemplate,

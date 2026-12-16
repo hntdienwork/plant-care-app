@@ -66,7 +66,8 @@ test.describe('Bottom nav và bố cục (AC-T1-3)', () => {
   });
 
   test('trang con làm mục cha active', async ({ page }) => {
-    await page.goto('/library/rau-muong');
+    await page.goto('/library/rau-den');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rau dền');
     await expect(mainNav(page).getByRole('link', { name: 'Thư viện' })).toHaveAttribute(
       'aria-current',
       'page',

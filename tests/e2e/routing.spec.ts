@@ -1,18 +1,24 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { APP_NAME, collectProblems, mainNav, ROUTES } from './helpers';
 
 test.describe('Deep link và tải lại trang (AC-T1-4a)', () => {
+  // T4: /library/<slug> dùng slug thật. Nội dung kiểm bằng một phần tử đặc trưng của trang.
   const deepLinks = [
     {
-      path: '/library/rau-muong',
-      heading: 'Chi tiết cây trong thư viện',
-      testId: 'library-slug',
-      value: 'rau-muong',
+      path: '/library/rau-den',
+      heading: 'Rau dền',
+      content: (page: Page) => page.getByRole('heading', { level: 2, name: 'Nguồn tham khảo' }),
+      text: 'Nguồn tham khảo',
     },
-    { path: '/my-plants/abc', heading: 'Chi tiết cây của tôi', testId: 'plant-id', value: 'abc' },
+    {
+      path: '/my-plants/abc',
+      heading: 'Chi tiết cây của tôi',
+      content: (page: Page) => page.getByTestId('plant-id'),
+      text: 'abc',
+    },
   ];
 
-  for (const { path, heading, testId, value } of deepLinks) {
+  for (const { path, heading, content, text } of deepLinks) {
     test(`mở trực tiếp ${path} và tải lại vẫn đúng nội dung, không lỗi tải JS/CSS`, async ({
       page,
     }) => {
@@ -26,7 +32,7 @@ test.describe('Deep link và tải lại trang (AC-T1-4a)', () => {
         }
         await expect(page).toHaveURL(new RegExp(`${path}$`));
         await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
-        await expect(page.getByTestId(testId)).toHaveText(value);
+        await expect(content(page)).toHaveText(text);
         await expect(mainNav(page)).toBeVisible();
 
         // CSS đã được áp dụng (bottom nav là position: fixed theo Tailwind).
@@ -40,7 +46,7 @@ test.describe('Deep link và tải lại trang (AC-T1-4a)', () => {
 });
 
 test.describe('Trang 404 và chuyển hướng (AC-T1-5)', () => {
-  for (const path of ['/khong-ton-tai', '/abc/xyz', '/today/abc']) {
+  for (const path of ['/khong-ton-tai', '/abc/xyz', '/today/abc', '/library/rau-muong']) {
     test(`${path} hiện trang 404 tiếng Việt của app`, async ({ page }) => {
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('Không tìm thấy trang');

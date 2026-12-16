@@ -2,6 +2,7 @@ import { Navigate, type RouteObject } from 'react-router';
 import { LibraryPage } from '../pages/LibraryPage';
 import { LibraryPlantPage } from '../pages/LibraryPlantPage';
 import { MyPlantsPage } from '../pages/MyPlantsPage';
+import { NewPlantPage } from '../pages/NewPlantPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
 import { PlantDetailPage } from '../pages/PlantDetailPage';
 import { SettingsPage } from '../pages/SettingsPage';
@@ -21,6 +22,8 @@ export const routes: RouteObject[] = [
       { index: true, element: <Navigate to="/today" replace /> },
       { path: 'today', element: <TodayPage /> },
       { path: 'my-plants', element: <MyPlantsPage /> },
+      // `new` khai báo trước `:plantId` và là đoạn tĩnh nên luôn được ưu tiên (FR-32).
+      { path: 'my-plants/new', element: <NewPlantPage /> },
       { path: 'my-plants/:plantId', element: <PlantDetailPage /> },
       { path: 'library', element: <LibraryPage /> },
       { path: 'library/:slug', element: <LibraryPlantPage /> },
