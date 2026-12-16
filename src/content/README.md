@@ -1,6 +1,6 @@
 # `src/content/` - Nội dung tĩnh của thư viện cây
 
-Dữ liệu **chỉ đọc**, đóng gói cùng app. T3a dựng "hàng rào chất lượng": schema, whitelist nguồn và bộ validate chạy trong `npm test` và `npm run build`. T3b thêm nội dung cây thật. T4 thêm accessor đọc dữ liệu cho UI.
+Dữ liệu **chỉ đọc**, đóng gói cùng app. T3a dựng "hàng rào chất lượng": schema, whitelist nguồn và bộ validate chạy trong `npm test` và `npm run build`. T3b thêm nội dung cây thật: **bản beta, 3 cây** (rau dền, húng quế, ớt), báo cáo nguồn ở `docs/content-sources.md`. T4 thêm accessor đọc dữ liệu cho UI.
 
 ## Quy tắc bắt buộc
 
@@ -9,8 +9,9 @@ Dữ liệu **chỉ đọc**, đóng gói cùng app. T3a dựng "hàng rào ch�
   - Chỉ dùng nguồn chính thống: tier 1 (cơ quan nhà nước, viện/trường nông nghiệp Việt Nam), tier 2 (extension của trường đại học quốc tế cụ thể, FAO, RHS...). Cấm blog, trang bán hàng, diễn đàn, mạng xã hội, Wikipedia, nội dung do AI tạo.
   - Whitelist domain là một file trong repo (S1), không whitelist chung `*.edu`. URL phải là `https://` và hostname **trùng hoặc là subdomain** (theo ranh giới nhãn) của một domain trong whitelist.
   - Mọi khối nội dung có `sources` không rỗng, mọi con số truy được về nguồn (S2). Nguồn mâu thuẫn thì lưu đủ các giá trị kèm nguồn (S4).
-  - Tra cứu thật, không suy diễn, không bịa (S5). Viết lại bằng lời của mình, trích dẫn trực tiếp dưới 15 từ (S6).
-  - Báo cáo nguồn ở `docs/content-sources.md` (S8, việc của T3b).
+  - Tra cứu thật, không suy diễn, không bịa (S5). Chỉ cho đổi đơn vị thuần tuý (1 tháng = 30 ngày, 1 inch = 2,54 cm, 1 ft = 30,48 cm) và trừ mốc dạng khoảng `[b1 − a2, b2 − a1]` khi `b1 > a2`, cùng nguồn, cùng điểm gốc (T3b, quyết định 2 và 5).
+  - Viết lại hoàn toàn bằng lời của mình, **không trích dẫn trực tiếp** trong nội dung cây (T3b, quyết định 6; K8 cấm ký tự ngoặc kép).
+  - Báo cáo nguồn ở `docs/content-sources.md` (S8). Thêm/sửa cây thì phải cập nhật báo cáo (K4, K5, K6 so báo cáo với dữ liệu).
 
 ## Cấu trúc
 
@@ -34,6 +35,36 @@ npm run validate:content   # kiểm nhanh sau mỗi cây. Hợp lệ: in dòng t
 npm test                   # chạy cả test dữ liệu thật (tools/content/real-content.test.ts) và toàn bộ fixture
 npm run build              # plugin validate-content chạy đầu build. Nội dung sai thì build fail, không ghi dist/
 ```
+
+### Bộ kiểm nội dung T3b
+
+Chạy trong `npm test` (file `tools/content/beta-checks.test.ts`, hàm ở `tools/content/beta-checks.ts`), trên dữ liệu thật và báo cáo `docs/content-sources.md`:
+
+| Mã     | Kiểm                                                                                                                                                   |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| K1     | Có >= 1 cây. Dưới 6 cây thì báo cáo phải có đúng cụm `bản beta, N cây` (N = số file cây)                                                               |
+| K2     | Mỗi ứng viên trong 12 cây (mục 3.3 kế hoạch tổng) hoặc được phát hành, hoặc có tên trong mục "Cây bị loại / chưa phát hành trong bản beta" của báo cáo |
+| K3     | Slug thuộc danh sách 12 ứng viên, không trùng                                                                                                          |
+| K4, K5 | URL trong `sources.json` và danh sách khối dùng từng nguồn khớp mục "Nguồn theo cây" của báo cáo                                                       |
+| K6     | Measure mâu thuẫn (`isConflicting`) khớp bảng "Mâu thuẫn đã ghi nhận" của báo cáo                                                                      |
+| K7     | `whatToDo` tối đa 3 câu                                                                                                                                |
+| K8     | Trường văn bản hiển thị không có ký tự ngoặc kép                                                                                                       |
+| K9     | Mọi số trong văn bản của một khối bằng `min`/`max` của một Measure/figure trong cùng khối                                                              |
+| K10    | Quy tắc tưới: không có `water.frequency` thì không có việc tưới lặp; có thì mọi giai đoạn có việc tưới lặp                                             |
+| K11    | `difficulty` bằng giá trị tính lại bởi `computeDifficulty` (ngưỡng ghi trong báo cáo, chờ người dùng duyệt)                                            |
+| K12    | Ảnh minh hoạ của cây và của bước là `self-made`                                                                                                        |
+| K13    | Whitelist có `khuyennong.danang.gov.vn` và đúng 20 mục                                                                                                 |
+
+Lệnh quy trình (chạy tay, `tools/content/process-checks.ts`):
+
+```bash
+npm run content:blocks     # P1: liệt kê khối đánh số theo cây, tổng = stats.blocks (dùng cho bước kiểm chứng nguồn)
+npm run content:trace      # P2: mọi khối và mọi value số có dòng trong bảng truy vết của 02-develop-log.md
+npm run content:evidence   # P3: mọi URL trong sources.json có trong research/<slug>.md của cây dùng nó
+npm run content:overlap    # P4: kiểm trùng 15 từ với .cache/t3b-sources/*.txt; không có .cache thì in "bỏ qua" và thoát 0
+```
+
+`.cache/` (văn bản trang nguồn tải về) nằm trong `.gitignore`, không commit.
 
 `validateContent(bundle, whitelist, { today })` chạy 3 pha và dừng ở pha đầu tiên có lỗi: (0) whitelist, (1) cấu trúc bằng Zod, gom toàn bộ lỗi, (2) kiểm chéo (URL/whitelist/tier, id nguồn tồn tại, trùng khoá, nguồn của giá trị số nằm trong nguồn của khối, nguồn mồ côi, ngày tương lai, Measure). "Hôm nay" tính theo giờ Việt Nam.
 
@@ -61,10 +92,22 @@ Validate **không** đảm bảo: trang nguồn có thật và nói đúng đi�
 3. Mọi khối có `sources` (>= 1 id). Mọi con số đưa vào `Measure` (`{ values: [{ min, max, unit, sources }] }`) hoặc `figures`, **mỗi value có id nguồn** và id đó nằm trong `sources` của khối chứa nó. Đơn vị lấy từ bảng ở `schema/measure.ts`, không tự đặt.
 4. Hai nguồn nói khác nhau: viết **hai value** trong cùng Measure, mỗi value kèm nguồn riêng. Không chọn thay. Nhiều nguồn cùng giá trị: một value với nhiều id.
 5. Chạy `npm run validate:content` cho tới khi báo "Hợp lệ". Mỗi nguồn khai báo phải được ít nhất một khối dùng.
+6. Cập nhật `docs/content-sources.md` (nguồn theo cây, khối dùng nguồn, mâu thuẫn, cụm `bản beta, N cây`) rồi chạy `npm test` (K1-K13).
+
+### Trường tuỳ chọn (T3b) và hệ quả cho T4/T5/T6
+
+- `stages[].steps[].why` và `successSign` **tuỳ chọn** (chỉ điền khi có nguồn). Khi có mặt vẫn phải là Text hợp lệ (không rỗng sau khi cắt, <= 1500 ký tự, không `<`/`>`).
+- `water.frequency` **tuỳ chọn**. Khi có mặt, mọi quy tắc Measure vẫn áp dụng (nhóm đơn vị frequency, nguồn của value nằm trong nguồn của khối). Khi vắng thì `water.text` mô tả cách tưới bằng chữ và không giai đoạn nào có mẫu việc tưới lặp (K10).
+- Bản beta hiện tại: cả 3 cây **không có** `water.frequency` và chưa có mẫu việc (`tasks` rỗng).
+- **T4:** khối tưới hiển thị `water.text`, chỉ hiển thị số lần tưới khi có `water.frequency`. Bước hướng dẫn chỉ hiển thị "vì sao" / "dấu hiệu làm đúng" khi có, không hiển thị nhãn rỗng. Trang `/library` chỉ có N cây (hiện 3), nên có chỉ dấu "bản beta". Slug cây chưa phát hành (vd `rau-muong`) trả 404 của app (AC-T4-7).
+- **T5:** trang chi tiết cây có thể không có "việc sắp tới" về tưới. Đây không phải lỗi.
+- **T6:** cây không có `water.frequency` và không có mẫu việc tưới lặp thì **không tạo lịch tưới tự động**. Không gọi `resolveScheduleInterval` với giá trị vắng. "Hôm nay" có thể rỗng với các cây này: hiện trạng thái rỗng (AC-T6-6). AC-T6-1 cần thêm ca biên "cây không có tần suất tưới". Có thể gợi ý người dùng tự thêm việc tưới (AC-T6-7). R11 chỉ áp dụng khi có giá trị.
+- Thời lượng giai đoạn thu hoạch của rau dền (`thu-hoach-hai-tia`) và húng quế (`thu-hoach-nhieu-dot`) là **khoảng cách giữa hai lứa thu** (chu kỳ lặp), không phải tổng thời gian mùa thu. T6 không nên coi hết thời lượng này là "kết thúc cây".
+- `harvestTime.daysToHarvest` của cả 3 cây tính **từ lúc trồng cây con**, không gồm thời gian ươm.
 
 ### Quy tắc key ổn định (K12)
 
-`slug`, `stage.key`, `plantingMethod.key`, `task.id`, `source.id` là chuỗi kebab-case ASCII (`^[a-z0-9]+(-[a-z0-9]+)*$`). `stage.key`, `plantingMethod.key` và `task.id` được lưu trong dữ liệu người dùng (`currentStageKey`, `plantingMethod`, `templateId`). **Đã phát hành thì không đổi tên hoặc xoá** nếu chưa có migration, nếu không dữ liệu người dùng bị mồ côi. Công cụ tự động chưa kiểm điều này: người review phải kiểm tay.
+`slug`, `stage.key`, `plantingMethod.key`, `task.id`, `source.id` là chuỗi kebab-case ASCII (`^[a-z0-9]+(-[a-z0-9]+)*$`). Danh sách key đã phát hành ở T3b (đóng băng) ghi trong `docs/pipeline/t3b-noi-dung-thu-vien/02-develop-log.md`. `stage.key`, `plantingMethod.key` và `task.id` được lưu trong dữ liệu người dùng (`currentStageKey`, `plantingMethod`, `templateId`). **Đã phát hành thì không đổi tên hoặc xoá** nếu chưa có migration, nếu không dữ liệu người dùng bị mồ côi. Công cụ tự động chưa kiểm điều này: người review phải kiểm tay.
 
 ## Whitelist domain
 
@@ -80,10 +123,12 @@ File `whitelist/source-whitelist.json`. Mỗi mục bắt buộc có:
 | `evidenceUrl`          | URL `https://` người xác minh đã dùng, hostname phải thuộc chính `domain`                                                                                                                                                                                              |
 | `verifiedAt`           | ngày xác minh, không ở tương lai                                                                                                                                                                                                                                       |
 
+Whitelist hiện có **20 mục**: 19 mục của T3a và `khuyennong.danang.gov.vn` (Trung tâm Khuyến nông thành phố Đà Nẵng, tier 1, người dùng duyệt ở T3b). K13 kiểm đúng 20 mục: thêm domain mới phải hỏi người dùng và sửa K13.
+
 Thêm domain: mở trang trên domain đó và xác nhận đúng tổ chức, điền đủ các trường trên, chạy `npm test`. Ghi domain mới vào `docs/content-sources.md`. Domain đã cân nhắc nhưng loại (không đưa vào): `tuaf.edu.vn`, `ctu.edu.vn` (cả trường), `avrdc.org`, `usda.gov` và extension khác chưa cần.
 
 ## Ngoài phạm vi (làm ở task khác)
 
-Nội dung cây thật, `docs/content-sources.md`, kiểm tra bản quyền/độ dài câu (T3b); accessor runtime và UI thư viện (T4); lịch (T6); schema chẩn đoán (T9, mở rộng schema và validate ở đây).
+Tra cứu thêm cây ngoài bản beta (cần người dùng quyết định); accessor runtime và UI thư viện (T4); lịch (T6); schema chẩn đoán (T9, mở rộng schema và validate ở đây).
 
 Tham khảo: `docs/pipeline/plant-care-mvp/01-phan-tich.md` (mục 7.1, 7.5, 8, task T3a/T3b) và `docs/pipeline/t3a-schema-noi-dung/01-phan-tich.md`.

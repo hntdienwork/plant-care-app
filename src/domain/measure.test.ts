@@ -154,7 +154,7 @@ describe('Measure của schema đi thẳng vào hàm R11 (typecheck khớp kiể
   };
 
   it('P3: water.frequency mâu thuẫn 2 nguồn -> exactDays 0.5, mâu thuẫn thật', () => {
-    const { values } = plantOf('P3').water.frequency;
+    const { values } = plantOf('P3').water.frequency!;
     expect(values).toHaveLength(2);
     expect(isConflicting(values)).toBe(true);
     expect(resolveScheduleInterval(values)).toEqual({
@@ -172,12 +172,12 @@ describe('Measure của schema đi thẳng vào hàm R11 (typecheck khớp kiể
   });
 
   it('P5: đồng thuận (một value nhiều nguồn) không phải mâu thuẫn', () => {
-    const { values } = plantOf('P5').water.frequency;
+    const { values } = plantOf('P5').water.frequency!;
     expect(isConflicting(values)).toBe(false);
   });
 
   it('P3: các value không bị gộp hay chọn thay, mỗi value giữ nguồn riêng', () => {
-    const { values } = plantOf('P3').water.frequency;
+    const { values } = plantOf('P3').water.frequency!;
     expect(values.map((x) => x.sources)).toEqual([['fao-gieo-hat'], ['rhs-trong-rau']]);
   });
 });

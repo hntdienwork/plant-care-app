@@ -101,7 +101,7 @@ export const WHITELIST_FAIL_FIXTURES: WhitelistFixture[] = [
     e.scope = 'gov-wide';
   }),
   entryFail('w20', 'verifiedAt ở tương lai', 'WL_SCHEMA_INVALID', (e) => {
-    e.verifiedAt = '2026-12-09';
+    e.verifiedAt = '2026-12-17';
   }),
   entryFail('w21', 'thiếu evidenceUrl', 'WL_FIELD_MISSING', (e) => {
     delete e.evidenceUrl;

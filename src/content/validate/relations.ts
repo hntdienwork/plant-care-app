@@ -55,7 +55,16 @@ export function collectBlocks(plant: Plant): BlockInfo[] {
     blockPath: 'water',
     sources: plant.water.sources,
     measures: [
-      { field: 'frequency', measure: plant.water.frequency, rule: MEASURE_FIELD_RULES.frequency },
+      // T3b: frequency tuỳ chọn. Vắng thì khối tưới chỉ có figures (nếu có).
+      ...(plant.water.frequency
+        ? [
+            {
+              field: 'frequency',
+              measure: plant.water.frequency,
+              rule: MEASURE_FIELD_RULES.frequency,
+            },
+          ]
+        : []),
       ...figuresOf(plant.water.figures),
     ],
   });

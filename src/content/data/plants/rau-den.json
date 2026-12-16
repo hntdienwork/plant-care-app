@@ -1,0 +1,265 @@
+{
+  "slug": "rau-den",
+  "name": "Rau dền",
+  "aliases": [],
+  "group": "leafy",
+  "difficulty": 1,
+  "illustration": {
+    "kind": "icon",
+    "ref": "rau-den",
+    "alt": "Biểu tượng cây rau dền",
+    "license": "self-made"
+  },
+  "overview": {
+    "text": "Rau dền dễ trồng và trồng được quanh năm. Có dền trắng (còn gọi là dền xanh, dền lá liễu), dền đỏ (dền tía) và dền cơm. Dền trắng và dền đỏ được gieo ươm thành cây con rồi mới đem cấy.",
+    "sources": ["kndn-rau-den"]
+  },
+  "light": {
+    "text": "Rau dền ưa nắng đầy đủ. Khi trời nóng, cây chịu được một phần bóng râm.",
+    "level": "full-sun",
+    "sources": ["ufifas-hs1407-rau-den"]
+  },
+  "water": {
+    "text": "Tài liệu khuyến nông viết cho ruộng rau khuyên tưới 2 lần mỗi ngày, vào sáng sớm và chiều mát. Tưới đều để đất giữ ẩm vừa phải, cây không bị héo. Tưới quá nhiều có thể làm thối rễ.",
+    "figures": [
+      {
+        "label": "Số lần tưới mỗi ngày (ruộng rau)",
+        "measure": {
+          "values": [
+            {
+              "min": 2,
+              "max": 2,
+              "unit": "times-per-day",
+              "sources": ["kndn-rau-den"]
+            }
+          ]
+        }
+      }
+    ],
+    "sources": ["kndn-rau-den", "ufifas-hs1407-rau-den"]
+  },
+  "soil": {
+    "text": "Rau dền trồng được trên nhiều loại đất, miễn là tưới và tiêu nước tốt. Đất nên màu mỡ và thoát nước tốt. Trước khi trồng, dọn sạch cỏ dại và phần cây còn lại của vụ trước.",
+    "sources": ["kndn-rau-den", "ufifas-hs1407-rau-den"]
+  },
+  "fertilizer": {
+    "text": "Chỉ dùng phân hữu cơ đã ủ hoai, phân vi sinh hoặc khoáng tự nhiên như tro, vôi, bột đá. Không dùng phân tươi, phân ủ từ rác sinh hoạt và phân hoá học. Bón lót toàn bộ phân khi làm đất, trước khi gieo trồng. Có thể dùng chế phẩm sinh học như EM hoặc Trichoderma để ủ phân.",
+    "sources": ["kndn-rau-den"]
+  },
+  "harvestTime": {
+    "text": "Khoảng 25 đến 30 ngày sau khi cấy cây con ra chỗ trồng thì thu hoạch được. Mốc này tính từ lúc cấy, chưa gồm thời gian ươm cây con.",
+    "daysToHarvest": {
+      "values": [
+        {
+          "min": 25,
+          "max": 30,
+          "unit": "day",
+          "sources": ["kndn-rau-den"]
+        }
+      ]
+    },
+    "sources": ["kndn-rau-den"]
+  },
+  "supplies": {
+    "items": [
+      {
+        "name": "Hạt giống rau dền"
+      },
+      {
+        "name": "Lưới đen",
+        "note": "Che cho chỗ ươm khi nắng gắt"
+      },
+      {
+        "name": "Phân hữu cơ đã ủ hoai"
+      },
+      {
+        "name": "Chế phẩm EM hoặc Trichoderma",
+        "note": "Dùng để ủ phân"
+      }
+    ],
+    "sources": ["kndn-rau-den"]
+  },
+  "plantingMethods": [
+    {
+      "key": "gieo-uom-roi-cay",
+      "label": "Gieo ươm rồi cấy cây con",
+      "description": "Gieo hạt ở chỗ ươm. Khi cây con đủ lớn thì nhổ đem cấy ra chỗ trồng.",
+      "startStageKey": "gieo-uom",
+      "sources": ["kndn-rau-den"]
+    }
+  ],
+  "stages": [
+    {
+      "key": "gieo-uom",
+      "name": "Gieo ươm cây con",
+      "description": "Gieo hạt và chăm cây con ở chỗ ươm. Từ lúc gieo đến lúc nhổ cây con đi cấy mất khoảng 25 đến 30 ngày.",
+      "completionSigns": ["Cây con đủ cao để nhổ đi cấy"],
+      "duration": {
+        "values": [
+          {
+            "min": 25,
+            "max": 30,
+            "unit": "day",
+            "sources": ["kndn-rau-den"]
+          }
+        ]
+      },
+      "steps": [
+        {
+          "title": "Gieo hạt",
+          "whatToDo": "Gieo hạt nông, chỉ phủ một lớp đất mỏng. Hạt thường nảy mầm sau khoảng 1 tuần.",
+          "figures": [
+            {
+              "label": "Thời gian hạt nảy mầm sau khi gieo",
+              "measure": {
+                "values": [
+                  {
+                    "min": 1,
+                    "max": 1,
+                    "unit": "week",
+                    "sources": ["ufifas-hs1407-rau-den"]
+                  }
+                ]
+              }
+            }
+          ],
+          "sources": ["ufifas-hs1407-rau-den"]
+        },
+        {
+          "title": "Che nắng cho chỗ ươm",
+          "whatToDo": "Khi trời nắng gắt, phủ lưới đen lên mặt luống ươm.",
+          "sources": ["kndn-rau-den"]
+        },
+        {
+          "title": "Nhổ cây con đi cấy",
+          "whatToDo": "Khi cây con cao khoảng 10 đến 15 cm thì nhổ đem cấy.",
+          "figures": [
+            {
+              "label": "Chiều cao cây con khi nhổ cấy",
+              "measure": {
+                "values": [
+                  {
+                    "min": 10,
+                    "max": 15,
+                    "unit": "cm",
+                    "sources": ["kndn-rau-den"]
+                  }
+                ]
+              }
+            }
+          ],
+          "sources": ["kndn-rau-den"]
+        }
+      ],
+      "tasks": [],
+      "sources": ["kndn-rau-den"]
+    },
+    {
+      "key": "cay-den-lua-dau",
+      "name": "Cấy và chăm đến lứa thu đầu",
+      "description": "Cấy cây con ra chỗ trồng rồi chăm đến khi thu được lứa đầu. Giai đoạn này kéo dài khoảng 25 đến 30 ngày, tính từ lúc cấy.",
+      "completionSigns": ["Cây đủ lớn để thu lứa đầu"],
+      "duration": {
+        "values": [
+          {
+            "min": 25,
+            "max": 30,
+            "unit": "day",
+            "sources": ["kndn-rau-den"]
+          }
+        ]
+      },
+      "commonMistakes": {
+        "items": [
+          "Để sâu khoang, sâu xanh, sâu róm gây hại mà không bắt sâu non và ngắt ổ trứng",
+          "Trồng mãi một chỗ, không luân canh với cây họ khác",
+          "Dùng thuốc khi chưa cần: thuốc thảo mộc hoặc sinh học chỉ dùng khi sâu bệnh bùng phát mà làm tay không kiểm soát được"
+        ],
+        "sources": ["kndn-rau-den"]
+      },
+      "steps": [
+        {
+          "title": "Cấy cây con",
+          "whatToDo": "Nhổ cây con ở chỗ ươm rồi cấy ra chỗ trồng đã làm đất và bón lót.",
+          "sources": ["kndn-rau-den"]
+        },
+        {
+          "title": "Tưới nước",
+          "whatToDo": "Tưới mỗi ngày 2 lần, vào sáng sớm và chiều mát.",
+          "figures": [
+            {
+              "label": "Số lần tưới mỗi ngày (ruộng rau)",
+              "measure": {
+                "values": [
+                  {
+                    "min": 2,
+                    "max": 2,
+                    "unit": "times-per-day",
+                    "sources": ["kndn-rau-den"]
+                  }
+                ]
+              }
+            }
+          ],
+          "sources": ["kndn-rau-den"]
+        },
+        {
+          "title": "Làm cỏ, xới đất",
+          "whatToDo": "Thường xuyên làm cỏ và xới xáo đất quanh cây.",
+          "sources": ["kndn-rau-den"]
+        }
+      ],
+      "tasks": [],
+      "sources": ["kndn-rau-den"]
+    },
+    {
+      "key": "thu-hoach-hai-tia",
+      "name": "Thu hoạch hái tỉa nhiều lứa",
+      "description": "Giai đoạn này chỉ dành cho người muốn hái tỉa để thu nhiều lứa. Thời lượng ghi ở đây là khoảng cách giữa hai lứa hái liên tiếp, khoảng 2 tuần, và lặp lại sau mỗi lứa. Đây không phải tổng thời gian của cả mùa thu hoạch.",
+      "completionSigns": ["Cây ra lá mới đủ để hái lứa tiếp theo"],
+      "duration": {
+        "values": [
+          {
+            "min": 2,
+            "max": 2,
+            "unit": "week",
+            "sources": ["ufifas-hs1407-rau-den"]
+          }
+        ]
+      },
+      "commonMistakes": {
+        "items": ["Để cây ra hoa: khi đó lá ít đi và không còn hợp để thu hoạch"],
+        "sources": ["ufifas-hs1407-rau-den"]
+      },
+      "steps": [
+        {
+          "title": "Hái tỉa",
+          "whatToDo": "Lần thu đầu chỉ hái một phần lá để cây ra lá lại. Khoảng 2 tuần sau thì hái tiếp.",
+          "figures": [
+            {
+              "label": "Khoảng cách giữa hai lứa hái",
+              "measure": {
+                "values": [
+                  {
+                    "min": 2,
+                    "max": 2,
+                    "unit": "week",
+                    "sources": ["ufifas-hs1407-rau-den"]
+                  }
+                ]
+              }
+            }
+          ],
+          "sources": ["ufifas-hs1407-rau-den"]
+        },
+        {
+          "title": "Hoặc nhổ cả cây",
+          "whatToDo": "Ngoài ruộng, người trồng thường nhổ cả cây khi thu, ít khi hái tỉa. Nếu nhổ cả cây thì không có lứa hái tiếp.",
+          "sources": ["kndn-rau-den"]
+        }
+      ],
+      "tasks": [],
+      "sources": ["ufifas-hs1407-rau-den"]
+    }
+  ]
+}

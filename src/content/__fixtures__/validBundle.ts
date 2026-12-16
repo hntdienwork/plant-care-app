@@ -8,7 +8,7 @@ import type { ContentBundle } from '../schema/index.ts';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Draft = any;
 
-export const FIXTURE_TODAY = '2026-12-08';
+export const FIXTURE_TODAY = '2026-12-16';
 export const FIXTURE_SLUG = 'cay-mau-kiem-thu';
 
 export const S1 = 'fao-gieo-hat';

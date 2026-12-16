@@ -89,7 +89,7 @@ describe('AC-T3a-3: fixture PASS', () => {
   });
 
   it('P5 đồng thuận: một value có 2 id nguồn', () => {
-    const { values } = validBundle().plants[0]!.water.frequency;
+    const { values } = validBundle().plants[0]!.water.frequency!;
     expect(values).toHaveLength(1);
     expect(values[0]!.sources).toHaveLength(2);
   });
@@ -103,7 +103,7 @@ describe('AC-T3a-2: fixture FAIL (mỗi fixture một test riêng)', () => {
     expect(count(/^f\d+$/)).toBe(7);
     expect(count(/^g\d+$/)).toBe(12);
     expect(count(/^(M\d+-|h\d+)/)).toBe(18);
-    expect(count(/^x\d+/)).toBe(30);
+    expect(count(/^x\d+/)).toBe(35);
   });
 
   it('id fixture không trùng nhau', () => {

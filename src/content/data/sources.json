@@ -1,1 +1,94 @@
-[]
+[
+  {
+    "id": "kndn-rau-den",
+    "url": "https://khuyennong.danang.gov.vn/chi-tiet-tin/group/3/nid/1488/ky-thuat-trong-rau-den-theo-huong-huu-co",
+    "publisher": "Trung tâm Khuyến nông thành phố Đà Nẵng",
+    "title": "Kỹ thuật trồng rau Dền theo hướng hữu cơ",
+    "accessedAt": "2026-12-16",
+    "tier": 1,
+    "language": "vi",
+    "agricultureUnit": "Trung tâm Khuyến nông thành phố Đà Nẵng"
+  },
+  {
+    "id": "ufifas-hs1407-rau-den",
+    "url": "https://ask.ifas.ufl.edu/publication/HS1407/pdf",
+    "publisher": "UF/IFAS (University of Florida, Institute of Food and Agricultural Sciences)",
+    "title": "Production Guide of Vegetable Amaranth for Florida (HS1407)",
+    "accessedAt": "2026-12-16",
+    "tier": 2,
+    "language": "en"
+  },
+  {
+    "id": "hcmuaf-hung-que",
+    "url": "https://rttc.hcmuaf.edu.vn/rttc-8149-1/vn/-cay-hung-que.html",
+    "publisher": "Trường Đại học Nông Lâm Thành phố Hồ Chí Minh",
+    "title": "Cây Húng quế",
+    "accessedAt": "2026-12-16",
+    "tier": 1,
+    "language": "vi"
+  },
+  {
+    "id": "umn-hung-que",
+    "url": "https://extension.umn.edu/vegetables/growing-basil",
+    "publisher": "University of Minnesota Extension",
+    "title": "Growing basil in home gardens",
+    "accessedAt": "2026-12-16",
+    "tier": 2,
+    "language": "en"
+  },
+  {
+    "id": "rhs-hung-que",
+    "url": "https://www.rhs.org.uk/herbs/basil/grow-your-own",
+    "publisher": "Royal Horticultural Society (RHS)",
+    "title": "How to grow Basil",
+    "accessedAt": "2026-12-16",
+    "tier": 2,
+    "language": "en"
+  },
+  {
+    "id": "psu-hung-que",
+    "url": "https://extension.psu.edu/basil-a-summer-favorite",
+    "publisher": "Penn State Extension",
+    "title": "Basil, A Summer Favorite",
+    "accessedAt": "2026-12-16",
+    "tier": 2,
+    "language": "en"
+  },
+  {
+    "id": "vaas-so-tay-ot-cay",
+    "url": "https://vaas.vn/sites/default/files/library/attachments/S%E1%BB%95%20tay%20H%C6%B0%E1%BB%9Bng%20d%E1%BA%ABn%20k%E1%BB%B9%20thu%E1%BA%ADt%20tr%E1%BB%93ng%20%E1%BB%9Bt%20cay.pdf",
+    "publisher": "Viện Khoa học Nông nghiệp Việt Nam (VAAS)",
+    "title": "Sổ tay hướng dẫn kỹ thuật trồng ớt cay",
+    "accessedAt": "2026-12-16",
+    "tier": 1,
+    "language": "vi"
+  },
+  {
+    "id": "knqg-gieo-uom-ot-cay",
+    "url": "https://khuyennongvn.gov.vn/khoa-hoc-cong-nghe/khcn-trong-nuoc/quy-trinh-ky-thuat-gieo-uom-cay-ot-cay-va-ca-tim-trong-nha-mang-18971.html",
+    "publisher": "Trung tâm Khuyến nông Quốc gia",
+    "title": "Quy trình kỹ thuật gieo ươm cây ớt cay và cà tím trong nhà màng",
+    "accessedAt": "2026-12-16",
+    "tier": 1,
+    "language": "vi",
+    "agricultureUnit": "Trung tâm Khuyến nông Quốc gia"
+  },
+  {
+    "id": "favri-ot-high-fly",
+    "url": "https://kopia.favri.org.vn/index.php/9-quy-trinh-k-thu-t/1-quy-trinh-san-xuat-ot-highfly-an-toan-theo-vietgap",
+    "publisher": "Viện Nghiên cứu Rau quả (FAVRI)",
+    "title": "Quy trình sản xuất ớt High Fly an toàn theo VietGAP",
+    "accessedAt": "2026-12-16",
+    "tier": 1,
+    "language": "vi"
+  },
+  {
+    "id": "rhs-ot",
+    "url": "https://www.rhs.org.uk/vegetables/chilli-pepper/grow-your-own",
+    "publisher": "Royal Horticultural Society (RHS)",
+    "title": "How to grow chilli peppers",
+    "accessedAt": "2026-12-16",
+    "tier": 2,
+    "language": "en"
+  }
+]
