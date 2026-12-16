@@ -53,7 +53,31 @@ describe('schema nội dung (AC bổ sung B-1)', () => {
     expect(ContentBundleSchema.safeParse(b).success).toBe(false);
   });
 
-  it('water.frequency, harvestTime, light là bắt buộc', () => {
+  it('T3b: water.frequency, why, successSign tuỳ chọn; có mặt thì phải là Text/Measure hợp lệ', () => {
+    const noFrequency = validBundle();
+    delete (noFrequency.plants[0]!.water as unknown as Record<string, unknown>).frequency;
+    expect(ContentBundleSchema.safeParse(noFrequency).success).toBe(true);
+
+    const noWhy = validBundle();
+    const step = noWhy.plants[0]!.stages[0]!.steps[0]! as unknown as Record<string, unknown>;
+    delete step.why;
+    delete step.successSign;
+    expect(ContentBundleSchema.safeParse(noWhy).success).toBe(true);
+
+    for (const field of ['why', 'successSign'] as const) {
+      for (const text of ['', '   ', 'a < b', 'x'.repeat(1501)]) {
+        const bundle = validBundle();
+        bundle.plants[0]!.stages[0]!.steps[0]![field] = text;
+        expect(ContentBundleSchema.safeParse(bundle).success, `${field}=${text}`).toBe(false);
+      }
+    }
+
+    const emptyFrequency = validBundle();
+    emptyFrequency.plants[0]!.water.frequency = { values: [] };
+    expect(ContentBundleSchema.safeParse(emptyFrequency).success).toBe(false);
+  });
+
+  it('water (khối), harvestTime, light, overview, illustration là bắt buộc', () => {
     for (const key of ['water', 'light', 'harvestTime', 'overview', 'illustration'] as const) {
       const bundle = validBundle();
       delete (bundle.plants[0] as unknown as Record<string, unknown>)[key];

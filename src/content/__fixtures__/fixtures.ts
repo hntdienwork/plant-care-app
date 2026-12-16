@@ -83,7 +83,7 @@ export const PASS_FIXTURES: { id: string; description: string; build: () => unkn
     id: 'P8',
     description: 'accessedAt đúng bằng hôm nay',
     build: mutate((b) => {
-      b.sources[0].accessedAt = '2026-12-08';
+      b.sources[0].accessedAt = '2026-12-16';
     }),
   },
   {
@@ -109,6 +109,26 @@ export const PASS_FIXTURES: { id: string; description: string; build: () => unkn
     id: 'P12',
     description: 'Illustration CC-BY-4.0 kèm attributionSourceId',
     build: () => validBundle(),
+  },
+  {
+    // T3b: trước là fixture FAIL x26. water.frequency nay tuỳ chọn (quyết định 4).
+    id: 'P13',
+    description: 'cây không có water.frequency (khối tưới chỉ có text)',
+    build: mutate((_b, p) => {
+      delete p.water.frequency;
+    }),
+  },
+  {
+    id: 'P14',
+    description: 'bước không có why và successSign',
+    build: mutate((_b, p) => {
+      for (const stage of p.stages) {
+        for (const step of stage.steps) {
+          delete step.why;
+          delete step.successSign;
+        }
+      }
+    }),
   },
 ];
 
@@ -342,7 +362,7 @@ export const FAIL_G: Fixture[] = [
     'g11',
     'accessedAt = hôm nay + 1',
     ['SOURCE_DATE_FUTURE'],
-    src0((s) => (s.accessedAt = '2026-12-09')),
+    src0((s) => (s.accessedAt = '2026-12-17')),
   ),
   fail(
     'g12',
@@ -659,15 +679,6 @@ export const FAIL_X: Fixture[] = [
     'stages',
   ),
   fail(
-    'x26',
-    'thiếu water.frequency',
-    ['SCHEMA_INVALID'],
-    mutate((_b, p) => {
-      delete p.water.frequency;
-    }),
-    'water.frequency',
-  ),
-  fail(
     'x27',
     'key lạ stages[0].extra',
     ['SCHEMA_INVALID'],
@@ -684,6 +695,60 @@ export const FAIL_X: Fixture[] = [
       p.stages[0].tasks[0].type = 'spray';
     }),
     'stages[gieo-hat].tasks[tuoi-nuoc].type',
+  ),
+  // T3b: x26 (thiếu water.frequency) đã chuyển thành PASS P13. why/successSign tuỳ chọn nhưng có mặt thì không được rỗng.
+  fail(
+    'x29',
+    'why rỗng',
+    ['SCHEMA_INVALID'],
+    mutate((_b, p) => {
+      p.stages[0].steps[0].why = '';
+    }),
+    'stages[gieo-hat].steps[0].why',
+  ),
+  fail(
+    'x30',
+    'why chỉ khoảng trắng',
+    ['SCHEMA_INVALID'],
+    mutate((_b, p) => {
+      p.stages[0].steps[0].why = '   ';
+    }),
+    'stages[gieo-hat].steps[0].why',
+  ),
+  fail(
+    'x31',
+    'successSign rỗng',
+    ['SCHEMA_INVALID'],
+    mutate((_b, p) => {
+      p.stages[0].steps[0].successSign = '';
+    }),
+    'stages[gieo-hat].steps[0].successSign',
+  ),
+  fail(
+    'x32',
+    'successSign chỉ khoảng trắng',
+    ['SCHEMA_INVALID'],
+    mutate((_b, p) => {
+      p.stages[0].steps[0].successSign = ' \t ';
+    }),
+    'stages[gieo-hat].steps[0].successSign',
+  ),
+  fail(
+    'x33',
+    'water.frequency có mặt nhưng values rỗng (frequency tuỳ chọn vẫn phải hợp lệ khi có)',
+    ['MEASURE_EMPTY'],
+    mutate((_b, p) => {
+      p.water.frequency = { values: [] };
+    }),
+    'water.frequency.values',
+  ),
+  fail(
+    'x34',
+    'water.frequency có mặt, sai nhóm đơn vị (day)',
+    ['MEASURE_UNIT_MISMATCH'],
+    mutate((_b, p) => {
+      p.water.frequency.values[0].unit = 'day';
+    }),
   ),
 ];
 

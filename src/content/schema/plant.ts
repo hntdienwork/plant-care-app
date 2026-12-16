@@ -47,9 +47,10 @@ export const LightBlockSchema = z.strictObject({
   sources: SourceIdsSchema,
 });
 
+/** T3b (quyết định 4): `frequency` tuỳ chọn. Vắng thì app không tạo lịch tưới tự động. */
 export const WaterBlockSchema = z.strictObject({
   text: TextSchema,
-  frequency: MeasureSchema,
+  frequency: MeasureSchema.optional(),
   figures: FiguresSchema.optional(),
   sources: SourceIdsSchema,
 });
@@ -76,11 +77,12 @@ export const PlantingMethodSchema = z.strictObject({
   sources: SourceIdsSchema,
 });
 
+/** T3b (quyết định 3): `why`, `successSign` tuỳ chọn, chỉ điền khi có nguồn. Có mặt thì vẫn là Text hợp lệ. */
 export const StageGuideStepSchema = z.strictObject({
   title: ShortTextSchema,
   whatToDo: TextSchema,
-  why: TextSchema,
-  successSign: TextSchema,
+  why: TextSchema.optional(),
+  successSign: TextSchema.optional(),
   image: IllustrationSchema.optional(),
   figures: FiguresSchema.optional(),
   sources: SourceIdsSchema,

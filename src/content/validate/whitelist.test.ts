@@ -65,6 +65,8 @@ describe('AC-T3a-1: file whitelist thật', () => {
     'hcmuaf.edu.vn',
     'huaf.edu.vn',
     'coa.ctu.edu.vn',
+    // T3b: domain thứ 20, người dùng đã duyệt (quyết định 8).
+    'khuyennong.danang.gov.vn',
     'fao.org',
     'rhs.org.uk',
     'worldveg.org',
@@ -127,10 +129,11 @@ describe('AC-T3a-1: file whitelist thật', () => {
     expect(entries.filter((e) => e.scope === 'gov-wide')).toEqual([]);
   });
 
-  it('mỗi mục ghi nguồn xác minh web-search và verifiedAt 2026-12-08', () => {
+  it('mỗi mục ghi nguồn xác minh web-search; verifiedAt 2026-12-08 (T3a) hoặc 2026-12-16 (mục T3b)', () => {
     for (const entry of entries) {
       expect(entry.verification, entry.domain).toContain('web-search');
-      expect(entry.verifiedAt).toBe('2026-12-08');
+      const expected = entry.domain === 'khuyennong.danang.gov.vn' ? '2026-12-16' : '2026-12-08';
+      expect(entry.verifiedAt, entry.domain).toBe(expected);
     }
   });
 

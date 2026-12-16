@@ -27,3 +27,6 @@ npm-debug.log*
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Văn bản trang nguồn tải về để kiểm trùng chữ (T3b), không đưa vào repo
+.cache/

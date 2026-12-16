@@ -10,7 +10,7 @@ import { whitelistWithGovWide } from '../../src/content/__fixtures__/whitelistFi
 export const REPO_ROOT = resolve(import.meta.dirname, '../..');
 export const REAL_DATA_DIR = join(REPO_ROOT, 'src/content/data');
 export const REAL_WHITELIST = join(REPO_ROOT, 'src/content/whitelist/source-whitelist.json');
-export const TEST_TODAY = '2026-12-08';
+export const TEST_TODAY = '2026-12-16';
 
 export interface TempContent {
   dir: string;

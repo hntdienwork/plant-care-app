@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-08",
+  "updatedAt": "2026-12-16",
   "entries": [
     {
       "domain": "mae.gov.vn",
@@ -81,6 +81,16 @@
       "verification": "Trang Giới thiệu - Trường Nông nghiệp - CTU nằm trên domain. Xác minh: web-search giới hạn domain ngày 2026-12-08 do điều phối viên thực hiện (trang nằm trong domain, nêu đúng tổ chức); evidenceUrl là URL đã thấy trong kết quả. Develop không có web nên không mở lại trực tiếp.",
       "evidenceUrl": "https://coa.ctu.edu.vn/gioi-thieu.html",
       "verifiedAt": "2026-12-08"
+    },
+    {
+      "domain": "khuyennong.danang.gov.vn",
+      "organization": "Trung tâm Khuyến nông thành phố Đà Nẵng",
+      "tier": 1,
+      "scope": "organization",
+      "reason": "Đơn vị khuyến nông cấp thành phố, thuộc nhóm ưu tiên 1 ở 7.5. Domain đã được người dùng duyệt trong T3b.",
+      "verification": "Trang Cơ cấu tổ chức trên domain ghi tên Trung tâm Khuyến nông thành phố Đà Nẵng ở đầu và chân trang, có ban lãnh đạo, các phòng chuyên môn và địa chỉ tại Đà Nẵng. Domain là subdomain của danang.gov.vn. Trang không nêu cơ quan chủ quản nên organization không ghi cơ quan chủ quản. Xác minh: web-search giới hạn domain và WebFetch (bản tóm tắt) ngày 2026-12-16 ở bước R của T3b, chứng cứ ở docs/pipeline/t3b-noi-dung-thu-vien/research/whitelist-khuyennong-danang.md. Develop không có web nên không mở lại trực tiếp.",
+      "evidenceUrl": "https://khuyennong.danang.gov.vn/gioi-thieu/co-cau-to-chuc",
+      "verifiedAt": "2026-12-16"
     },
     {
       "domain": "fao.org",
