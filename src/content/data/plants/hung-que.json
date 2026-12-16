@@ -1,0 +1,295 @@
+{
+  "slug": "hung-que",
+  "name": "Húng quế",
+  "aliases": [],
+  "group": "herb",
+  "difficulty": 1,
+  "illustration": {
+    "kind": "icon",
+    "ref": "hung-que",
+    "alt": "Biểu tượng cây húng quế",
+    "license": "self-made"
+  },
+  "overview": {
+    "text": "Húng quế là cây thân thảo sống một năm, thân vuông, lá mọc đối, có loại lá tím. Chồi mọc ra từ nách lá nên cây rậm. Cây ưa ấm và ở nước ta trồng được quanh năm.",
+    "sources": ["hcmuaf-hung-que"]
+  },
+  "light": {
+    "text": "Húng quế cần nhiều nắng. Nên chọn chỗ có ít nhất 6 đến 8 giờ ánh sáng mạnh mỗi ngày. Trồng chậu thì đặt ở chỗ ấm, kín gió và nắng đầy đủ.",
+    "level": "full-sun",
+    "sunHours": {
+      "values": [
+        {
+          "min": 6,
+          "max": 8,
+          "unit": "hours-per-day",
+          "sources": ["umn-hung-que"]
+        }
+      ]
+    },
+    "sources": ["umn-hung-que", "rhs-hung-que"]
+  },
+  "water": {
+    "text": "Cây trồng chậu khô nhanh hơn cây trồng dưới đất, nên cần tưới thường xuyên hơn. Mới trồng thì tưới đẫm cho tới khi cây bén rễ, sau đó tưới khi trời khô để đất giữ ẩm. Nên tưới vào buổi sáng và tránh để nước bắn lên lá.",
+    "sources": ["umn-hung-que", "rhs-hung-que"]
+  },
+  "soil": {
+    "text": "Húng quế cần đất nhiều mùn, tơi xốp, thoát nước tốt. Ngoài vườn thường trồng ở chỗ đất cao hoặc lên luống.",
+    "sources": ["hcmuaf-hung-que"]
+  },
+  "fertilizer": {
+    "text": "Cây trồng chậu dễ thiếu chất. Có thể dùng phân lỏng hữu cơ cân đối, tránh loại phân nhiều kali như phân cho cà chua. Một tài liệu khác khuyên chậu để ngoài trời bón phân lỏng pha còn một nửa liều ghi trên nhãn, cách 3 đến 4 tuần một lần.",
+    "figures": [
+      {
+        "label": "Khoảng cách giữa hai lần bón phân lỏng (chậu ngoài trời)",
+        "measure": {
+          "values": [
+            {
+              "min": 3,
+              "max": 4,
+              "unit": "week",
+              "sources": ["umn-hung-que"]
+            }
+          ]
+        }
+      }
+    ],
+    "sources": ["rhs-hung-que", "umn-hung-que"]
+  },
+  "harvestTime": {
+    "text": "Khoảng 30 ngày sau khi trồng cây con thì bắt đầu thu được. Mốc này tính từ lúc trồng, chưa gồm thời gian ươm cây con.",
+    "daysToHarvest": {
+      "values": [
+        {
+          "min": 30,
+          "max": 30,
+          "unit": "day",
+          "sources": ["hcmuaf-hung-que"]
+        }
+      ]
+    },
+    "sources": ["hcmuaf-hung-que"]
+  },
+  "supplies": {
+    "items": [
+      {
+        "name": "Hạt giống húng quế"
+      },
+      {
+        "name": "Rơm hoặc trấu",
+        "note": "Phủ mỏng lên chỗ gieo hạt"
+      },
+      {
+        "name": "Chậu đủ rộng và sâu"
+      },
+      {
+        "name": "Phân bón lỏng",
+        "note": "Dùng cho cây trồng chậu"
+      }
+    ],
+    "sources": ["hcmuaf-hung-que", "rhs-hung-que", "umn-hung-que"]
+  },
+  "plantingMethods": [
+    {
+      "key": "gieo-uom-roi-trong",
+      "label": "Gieo ươm rồi trồng cây con",
+      "description": "Gieo hạt ở chỗ ươm. Khi cây con đủ lớn thì đem trồng.",
+      "startStageKey": "uom-cay-con",
+      "sources": ["hcmuaf-hung-que"]
+    }
+  ],
+  "stages": [
+    {
+      "key": "uom-cay-con",
+      "name": "Ươm cây con",
+      "description": "Gieo hạt và chăm cây con ở chỗ ươm. Giai đoạn này mất khoảng 15 đến 20 ngày, tính từ lúc gieo.",
+      "completionSigns": ["Cây con đủ lớn để đem trồng"],
+      "duration": {
+        "values": [
+          {
+            "min": 15,
+            "max": 20,
+            "unit": "day",
+            "sources": ["hcmuaf-hung-que"]
+          }
+        ]
+      },
+      "commonMistakes": {
+        "items": ["Cây con dễ bị nấm làm chết rạp"],
+        "sources": ["rhs-hung-que"]
+      },
+      "steps": [
+        {
+          "title": "Gieo hạt",
+          "whatToDo": "Gieo hạt lên chỗ ươm rồi phủ một lớp rơm hoặc trấu. Tưới cho đất đủ ẩm.",
+          "sources": ["hcmuaf-hung-que"]
+        },
+        {
+          "title": "Đem trồng khi cây con đủ lớn",
+          "whatToDo": "Khi cây con đủ cao và đủ lá thật thì đem trồng.",
+          "successSign": "Cây con cao khoảng 10 đến 12 cm và có 5 đến 6 lá thật.",
+          "figures": [
+            {
+              "label": "Chiều cao cây con khi đem trồng",
+              "measure": {
+                "values": [
+                  {
+                    "min": 10,
+                    "max": 12,
+                    "unit": "cm",
+                    "sources": ["hcmuaf-hung-que"]
+                  }
+                ]
+              }
+            },
+            {
+              "label": "Số lá thật khi đem trồng",
+              "measure": {
+                "values": [
+                  {
+                    "min": 5,
+                    "max": 6,
+                    "unit": "count",
+                    "sources": ["hcmuaf-hung-que"]
+                  }
+                ]
+              }
+            }
+          ],
+          "sources": ["hcmuaf-hung-que"]
+        }
+      ],
+      "tasks": [],
+      "sources": ["hcmuaf-hung-que"]
+    },
+    {
+      "key": "trong-den-lua-dau",
+      "name": "Trồng và chăm đến lần thu đầu",
+      "description": "Trồng cây con rồi chăm đến khi thu được lần đầu. Giai đoạn này kéo dài khoảng 30 ngày, tính từ lúc trồng.",
+      "completionSigns": ["Cây đủ cành lá để cắt thu lần đầu"],
+      "duration": {
+        "values": [
+          {
+            "min": 30,
+            "max": 30,
+            "unit": "day",
+            "sources": ["hcmuaf-hung-que"]
+          }
+        ]
+      },
+      "commonMistakes": {
+        "items": ["Để rễ bị ướt qua đêm", "Để nước bắn lên lá khi tưới"],
+        "sources": ["rhs-hung-que"]
+      },
+      "steps": [
+        {
+          "title": "Trồng vào chậu",
+          "whatToDo": "Chọn chậu rộng và sâu ít nhất 20 cm. Trồng xong tưới đẫm cho tới khi cây bén rễ.",
+          "figures": [
+            {
+              "label": "Chiều rộng và chiều sâu tối thiểu của chậu",
+              "measure": {
+                "values": [
+                  {
+                    "min": 20,
+                    "max": 20,
+                    "unit": "cm",
+                    "sources": ["rhs-hung-que"]
+                  }
+                ]
+              }
+            }
+          ],
+          "sources": ["rhs-hung-que"]
+        },
+        {
+          "title": "Ngắt ngọn",
+          "whatToDo": "Khi cây con có 6 lá đầu tiên, ngắt ngọn ngay phía trên cặp lá thứ hai. Khi một nhánh có 6 đến 8 lá thì ngắt tiếp.",
+          "figures": [
+            {
+              "label": "Số lá khi ngắt ngọn lần đầu",
+              "measure": {
+                "values": [
+                  {
+                    "min": 6,
+                    "max": 6,
+                    "unit": "count",
+                    "sources": ["psu-hung-que"]
+                  }
+                ]
+              }
+            },
+            {
+              "label": "Số lá trên nhánh khi ngắt lần sau",
+              "measure": {
+                "values": [
+                  {
+                    "min": 6,
+                    "max": 8,
+                    "unit": "count",
+                    "sources": ["psu-hung-que"]
+                  }
+                ]
+              }
+            }
+          ],
+          "sources": ["psu-hung-que"]
+        },
+        {
+          "title": "Ngắt bỏ hoa",
+          "whatToDo": "Thấy cành hoa thì ngắt bỏ ngay.",
+          "why": "Để cây ra hoa thì thân hoá gỗ, lá ít đi hẳn và có vị đắng hơn.",
+          "sources": ["rhs-hung-que", "umn-hung-que"]
+        }
+      ],
+      "tasks": [],
+      "sources": ["hcmuaf-hung-que"]
+    },
+    {
+      "key": "thu-hoach-nhieu-dot",
+      "name": "Thu hoạch nhiều đợt",
+      "description": "Sau lần thu đầu, cây ra cành non và cho thu tiếp nhiều đợt. Thời lượng ghi ở đây là khoảng cách giữa hai đợt thu liên tiếp, khoảng 10 đến 15 ngày, và lặp lại sau mỗi đợt. Đây không phải tổng thời gian của cả mùa thu hoạch.",
+      "completionSigns": ["Cây ra cành non đủ để thu đợt tiếp theo"],
+      "duration": {
+        "values": [
+          {
+            "min": 10,
+            "max": 15,
+            "unit": "day",
+            "sources": ["hcmuaf-hung-que"]
+          }
+        ]
+      },
+      "steps": [
+        {
+          "title": "Cắt cành để thu",
+          "whatToDo": "Cắt ngay phía trên một cặp lá. Lá non thì hái lúc nào cần dùng cũng được.",
+          "successSign": "Khoảng 1 tuần sau, chỗ cắt ra nhánh mới.",
+          "figures": [
+            {
+              "label": "Thời gian chỗ cắt ra nhánh mới",
+              "measure": {
+                "values": [
+                  {
+                    "min": 1,
+                    "max": 1,
+                    "unit": "week",
+                    "sources": ["umn-hung-que"]
+                  }
+                ]
+              }
+            }
+          ],
+          "sources": ["umn-hung-que"]
+        },
+        {
+          "title": "Bón thúc sau mỗi đợt thu",
+          "whatToDo": "Thu bằng cách cắt bớt cành. Sau mỗi đợt thu, bón thúc để cây ra cành non.",
+          "sources": ["hcmuaf-hung-que"]
+        }
+      ],
+      "tasks": [],
+      "sources": ["hcmuaf-hung-que"]
+    }
+  ]
+}

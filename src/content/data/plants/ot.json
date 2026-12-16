@@ -1,0 +1,472 @@
+{
+  "slug": "ot",
+  "name": "Ớt",
+  "aliases": ["Ớt cay"],
+  "group": "fruiting",
+  "difficulty": 2,
+  "illustration": {
+    "kind": "icon",
+    "ref": "ot",
+    "alt": "Biểu tượng cây ớt",
+    "license": "self-made"
+  },
+  "overview": {
+    "text": "Ớt thuộc họ Cà, có nguồn gốc ở Nam Mỹ. Quả dùng làm gia vị, ăn tươi, muối chua, phơi khô hoặc xay bột, lá non cũng ăn được. Cây cao khoảng 50 đến 150 cm.",
+    "figures": [
+      {
+        "label": "Chiều cao cây",
+        "measure": {
+          "values": [
+            {
+              "min": 50,
+              "max": 150,
+              "unit": "cm",
+              "sources": ["vaas-so-tay-ot-cay"]
+            }
+          ]
+        }
+      }
+    ],
+    "sources": ["vaas-so-tay-ot-cay"]
+  },
+  "light": {
+    "text": "Ớt ưa ánh sáng mạnh. Thiếu sáng kéo dài làm cây rụng lá, hoa và quả. Trồng chậu thì đặt ở chỗ ấm và nhiều nắng nhất.",
+    "level": "full-sun",
+    "sources": ["vaas-so-tay-ot-cay", "rhs-ot"]
+  },
+  "water": {
+    "text": "Đất cần đủ ẩm suốt vụ. Thiếu nước thì quả nhỏ và ít lứa quả. Lúc ra nụ, ra hoa và quả rộ cần tưới đủ nước. Trồng chậu thì giữ đất ẩm đều, trời nóng và khô có thể phải tưới hằng ngày.",
+    "sources": ["vaas-so-tay-ot-cay", "rhs-ot"]
+  },
+  "soil": {
+    "text": "Đất tốt nhất cho ớt là đất thịt nhẹ, đất cát pha hoặc đất phù sa ven sông. Đất chua thì cần bón thêm vôi.",
+    "sources": ["vaas-so-tay-ot-cay"]
+  },
+  "fertilizer": {
+    "text": "Bón lót phân hữu cơ trước khi trồng ít nhất 5 đến 10 ngày, không dùng phân chuồng tươi. Bón thúc lần đầu khi cây đã hồi xanh được 7 đến 10 ngày, các lần sau vào lúc ra hoa, lúc quả rộ và sau lứa quả đầu. Bón thừa đạm làm bệnh thối đít quả dễ phát triển. Ớt trồng chậu thì từ khi ra hoa, bón phân lỏng hữu cơ giàu kali mỗi tuần 1 lần.",
+    "figures": [
+      {
+        "label": "Bón lót trước khi trồng",
+        "measure": {
+          "values": [
+            {
+              "min": 5,
+              "max": 10,
+              "unit": "day",
+              "sources": ["vaas-so-tay-ot-cay"]
+            }
+          ]
+        }
+      },
+      {
+        "label": "Bón thúc lần đầu, tính từ khi cây hồi xanh",
+        "measure": {
+          "values": [
+            {
+              "min": 7,
+              "max": 10,
+              "unit": "day",
+              "sources": ["vaas-so-tay-ot-cay"]
+            }
+          ]
+        }
+      },
+      {
+        "label": "Bón phân lỏng cho ớt chậu từ khi ra hoa",
+        "measure": {
+          "values": [
+            {
+              "min": 1,
+              "max": 1,
+              "unit": "times-per-week",
+              "sources": ["rhs-ot"]
+            }
+          ]
+        }
+      }
+    ],
+    "sources": ["vaas-so-tay-ot-cay", "rhs-ot"]
+  },
+  "harvestTime": {
+    "text": "Tính từ lúc trồng cây con, khoảng 90 đến 100 ngày thì bắt đầu thu lứa quả đầu. Cùng tài liệu đó, ở phần nói về nhiệt độ, ghi rằng nếu nhiệt độ thích hợp và chăm sóc tốt thì có thể thu lứa đầu sau khoảng 60 đến 90 ngày. Các mốc này chưa gồm thời gian ươm cây con.",
+    "daysToHarvest": {
+      "values": [
+        {
+          "min": 90,
+          "max": 100,
+          "unit": "day",
+          "sources": ["vaas-so-tay-ot-cay"]
+        }
+      ]
+    },
+    "figures": [
+      {
+        "label": "Thu lứa đầu khi nhiệt độ thích hợp, chăm sóc tốt (tính từ lúc trồng)",
+        "measure": {
+          "values": [
+            {
+              "min": 60,
+              "max": 90,
+              "unit": "day",
+              "sources": ["vaas-so-tay-ot-cay"]
+            }
+          ]
+        }
+      }
+    ],
+    "sources": ["vaas-so-tay-ot-cay"]
+  },
+  "supplies": {
+    "items": [
+      {
+        "name": "Khay ươm hoặc luống ươm"
+      },
+      {
+        "name": "Giá thể ươm",
+        "note": "Đất trộn phân chuồng hoai và trấu hun hoặc xơ dừa"
+      },
+      {
+        "name": "Chậu riêng cho mỗi cây",
+        "note": "Khi trồng chậu"
+      },
+      {
+        "name": "Vật liệu làm giàn và dây mềm để buộc cây"
+      },
+      {
+        "name": "Phân lỏng hữu cơ giàu kali",
+        "note": "Khi trồng chậu"
+      }
+    ],
+    "sources": ["vaas-so-tay-ot-cay", "favri-ot-high-fly", "rhs-ot"]
+  },
+  "plantingMethods": [
+    {
+      "key": "gieo-uom-roi-trong",
+      "label": "Gieo ươm rồi trồng cây con",
+      "description": "Gieo hạt vào khay hoặc luống ươm, rồi đem cây con ra trồng.",
+      "startStageKey": "gieo-uom",
+      "sources": ["vaas-so-tay-ot-cay", "favri-ot-high-fly"]
+    }
+  ],
+  "stages": [
+    {
+      "key": "gieo-uom",
+      "name": "Gieo ươm cây con",
+      "description": "Gieo hạt vào khay hoặc luống ươm, chăm cây con đến khi đủ tuổi đem trồng. Giai đoạn này mất khoảng 30 đến 35 ngày tính từ lúc gieo. Một quy trình ươm trong nhà màng ghi khoảng 32 đến 35 ngày.",
+      "completionSigns": ["Cây con có 5 đến 6 lá thật, thân cứng, không sâu bệnh"],
+      "duration": {
+        "values": [
+          {
+            "min": 30,
+            "max": 35,
+            "unit": "day",
+            "sources": ["vaas-so-tay-ot-cay", "favri-ot-high-fly"]
+          },
+          {
+            "min": 32,
+            "max": 35,
+            "unit": "day",
+            "sources": ["knqg-gieo-uom-ot-cay"]
+          }
+        ]
+      },
+      "figures": [
+        {
+          "label": "Số lá thật khi đem trồng",
+          "measure": {
+            "values": [
+              {
+                "min": 5,
+                "max": 6,
+                "unit": "count",
+                "sources": ["vaas-so-tay-ot-cay", "favri-ot-high-fly"]
+              }
+            ]
+          }
+        }
+      ],
+      "commonMistakes": {
+        "items": ["Tưới phân đạm cho cây con ở chỗ ươm"],
+        "sources": ["vaas-so-tay-ot-cay"]
+      },
+      "steps": [
+        {
+          "title": "Ngâm ủ hạt",
+          "whatToDo": "Ngâm hạt trong nước ấm rồi rửa sạch nhớt. Ủ ấm đến khi hạt sắp nứt nanh thì đem gieo.",
+          "sources": ["knqg-gieo-uom-ot-cay"]
+        },
+        {
+          "title": "Gieo hạt vào khay",
+          "whatToDo": "Gieo mỗi lỗ khay 1 hạt, phủ một lớp giá thể mỏng rồi che vải tối màu. Khi thấy mầm trắng nhú lên thì gỡ vải ra.",
+          "figures": [
+            {
+              "label": "Số hạt mỗi lỗ khay",
+              "measure": {
+                "values": [
+                  {
+                    "min": 1,
+                    "max": 1,
+                    "unit": "count",
+                    "sources": ["knqg-gieo-uom-ot-cay"]
+                  }
+                ]
+              }
+            }
+          ],
+          "sources": ["knqg-gieo-uom-ot-cay"]
+        },
+        {
+          "title": "Kê khay cách mặt đất",
+          "whatToDo": "Sau khi hạt nảy mầm, đặt khay cách mặt đất khoảng 10 cm.",
+          "figures": [
+            {
+              "label": "Khoảng cách từ khay tới mặt đất",
+              "measure": {
+                "values": [
+                  {
+                    "min": 10,
+                    "max": 10,
+                    "unit": "cm",
+                    "sources": ["vaas-so-tay-ot-cay", "favri-ot-high-fly"]
+                  }
+                ]
+              }
+            }
+          ],
+          "sources": ["vaas-so-tay-ot-cay", "favri-ot-high-fly"]
+        },
+        {
+          "title": "Tưới cây con",
+          "whatToDo": "Trong 5 đến 6 ngày đầu sau khi gieo, tưới mỗi ngày 1 đến 2 lần. Sau đó cứ 2 ngày tưới một lần.",
+          "figures": [
+            {
+              "label": "Số ngày đầu sau gieo tưới hằng ngày",
+              "measure": {
+                "values": [
+                  {
+                    "min": 5,
+                    "max": 6,
+                    "unit": "day",
+                    "sources": ["vaas-so-tay-ot-cay"]
+                  }
+                ]
+              }
+            },
+            {
+              "label": "Số lần tưới mỗi ngày lúc đầu",
+              "measure": {
+                "values": [
+                  {
+                    "min": 1,
+                    "max": 2,
+                    "unit": "times-per-day",
+                    "sources": ["vaas-so-tay-ot-cay"]
+                  }
+                ]
+              }
+            },
+            {
+              "label": "Khoảng cách giữa hai lần tưới về sau",
+              "measure": {
+                "values": [
+                  {
+                    "min": 2,
+                    "max": 2,
+                    "unit": "days-between",
+                    "sources": ["vaas-so-tay-ot-cay"]
+                  }
+                ]
+              }
+            }
+          ],
+          "sources": ["vaas-so-tay-ot-cay"]
+        },
+        {
+          "title": "Luyện cây trước khi trồng",
+          "whatToDo": "Trước khi đem trồng 5 đến 7 ngày, giảm tưới dần đến khi cây chớm héo. Sau đó tưới nhẹ lại.",
+          "figures": [
+            {
+              "label": "Số ngày luyện cây trước khi trồng",
+              "measure": {
+                "values": [
+                  {
+                    "min": 5,
+                    "max": 7,
+                    "unit": "day",
+                    "sources": ["knqg-gieo-uom-ot-cay"]
+                  }
+                ]
+              }
+            }
+          ],
+          "sources": ["knqg-gieo-uom-ot-cay"]
+        }
+      ],
+      "tasks": [],
+      "sources": ["vaas-so-tay-ot-cay", "favri-ot-high-fly", "knqg-gieo-uom-ot-cay"]
+    },
+    {
+      "key": "trong-hoi-xanh",
+      "name": "Trồng và hồi xanh",
+      "description": "Đem cây con ra trồng. Cây cần khoảng 5 đến 7 ngày sau khi trồng để bén rễ và hồi xanh.",
+      "completionSigns": ["Cây đã bén rễ"],
+      "duration": {
+        "values": [
+          {
+            "min": 5,
+            "max": 7,
+            "unit": "day",
+            "sources": ["vaas-so-tay-ot-cay"]
+          }
+        ]
+      },
+      "steps": [
+        {
+          "title": "Trồng cây con",
+          "whatToDo": "Trồng vào ngày mát hoặc lúc chiều mát. Trồng xong tưới giữ ẩm cho cây.",
+          "sources": ["vaas-so-tay-ot-cay"]
+        },
+        {
+          "title": "Che nắng",
+          "whatToDo": "Che nắng cho cây đến khi cây bén rễ.",
+          "sources": ["vaas-so-tay-ot-cay", "favri-ot-high-fly"]
+        },
+        {
+          "title": "Trồng chậu",
+          "whatToDo": "Nếu trồng chậu, mỗi cây trồng riêng một chậu cỡ 22 cm.",
+          "figures": [
+            {
+              "label": "Cỡ chậu cho một cây",
+              "measure": {
+                "values": [
+                  {
+                    "min": 22,
+                    "max": 22,
+                    "unit": "cm",
+                    "sources": ["rhs-ot"]
+                  }
+                ]
+              }
+            }
+          ],
+          "sources": ["rhs-ot"]
+        }
+      ],
+      "tasks": [],
+      "sources": ["vaas-so-tay-ot-cay"]
+    },
+    {
+      "key": "phat-trien-den-ra-hoa",
+      "name": "Phát triển thân lá đến ra hoa",
+      "description": "Cây phân cành và lớn dần. Từ khi hồi xanh xong đến lúc ra hoa mất khoảng 33 đến 40 ngày.",
+      "completionSigns": ["Cây bắt đầu ra hoa"],
+      "duration": {
+        "values": [
+          {
+            "min": 33,
+            "max": 40,
+            "unit": "day",
+            "sources": ["vaas-so-tay-ot-cay"]
+          }
+        ]
+      },
+      "steps": [
+        {
+          "title": "Bón thúc lần đầu",
+          "whatToDo": "Khi cây đã hồi xanh được 7 đến 10 ngày thì bón thúc lần đầu.",
+          "figures": [
+            {
+              "label": "Bón thúc lần đầu, tính từ khi cây hồi xanh",
+              "measure": {
+                "values": [
+                  {
+                    "min": 7,
+                    "max": 10,
+                    "unit": "day",
+                    "sources": ["vaas-so-tay-ot-cay"]
+                  }
+                ]
+              }
+            }
+          ],
+          "sources": ["vaas-so-tay-ot-cay"]
+        },
+        {
+          "title": "Xới và vun gốc",
+          "whatToDo": "Xới vun vài lần. Lần đầu xới phá váng, lần sau xới nông và vun gốc, lần cuối vét đất vun cao.",
+          "sources": ["vaas-so-tay-ot-cay", "favri-ot-high-fly"]
+        },
+        {
+          "title": "Làm giàn",
+          "whatToDo": "Cắm giàn đỡ cây và buộc cây vào giàn bằng dây mềm.",
+          "sources": ["vaas-so-tay-ot-cay", "favri-ot-high-fly"]
+        },
+        {
+          "title": "Tỉa lá",
+          "whatToDo": "Thường xuyên tỉa bỏ lá già sát gốc và lá bị bệnh.",
+          "sources": ["favri-ot-high-fly"]
+        }
+      ],
+      "tasks": [],
+      "sources": ["vaas-so-tay-ot-cay"]
+    },
+    {
+      "key": "ra-hoa-den-lua-dau",
+      "name": "Ra hoa, đậu quả đến lứa thu đầu",
+      "description": "Cây ra hoa, đậu quả rồi quả chín dần. Từ lúc ra hoa đến khi thu lứa quả đầu mất khoảng 45 đến 60 ngày.",
+      "completionSigns": ["Thu được lứa quả đầu tiên"],
+      "duration": {
+        "values": [
+          {
+            "min": 45,
+            "max": 60,
+            "unit": "day",
+            "sources": ["vaas-so-tay-ot-cay"]
+          }
+        ]
+      },
+      "commonMistakes": {
+        "items": [
+          "Để đất quá ẩm trước khi ra hoa làm rụng hoa",
+          "Để đất bị ngập úng mà không tháo nước ngay",
+          "Bón thừa đạm làm bệnh thối đít quả dễ phát triển"
+        ],
+        "sources": ["vaas-so-tay-ot-cay"]
+      },
+      "steps": [
+        {
+          "title": "Tưới đủ nước",
+          "whatToDo": "Lúc ra nụ, ra hoa và quả rộ cần tưới đủ ẩm. Nếu đất bị ngập thì tháo nước ngay.",
+          "sources": ["vaas-so-tay-ot-cay", "favri-ot-high-fly"]
+        },
+        {
+          "title": "Bón thúc khi ra hoa, ra quả",
+          "whatToDo": "Bón thúc thêm khi cây ra hoa và khi quả rộ. Ớt trồng chậu thì từ khi ra hoa bón phân lỏng hữu cơ giàu kali mỗi tuần 1 lần.",
+          "figures": [
+            {
+              "label": "Bón phân lỏng cho ớt chậu từ khi ra hoa",
+              "measure": {
+                "values": [
+                  {
+                    "min": 1,
+                    "max": 1,
+                    "unit": "times-per-week",
+                    "sources": ["rhs-ot"]
+                  }
+                ]
+              }
+            }
+          ],
+          "sources": ["vaas-so-tay-ot-cay", "rhs-ot"]
+        },
+        {
+          "title": "Hái quả",
+          "whatToDo": "Hái quả chín, hái cả cuống. Để quả vào thùng hoặc khay, không dồn đống.",
+          "sources": ["vaas-so-tay-ot-cay", "favri-ot-high-fly"]
+        }
+      ],
+      "tasks": [],
+      "sources": ["vaas-so-tay-ot-cay"]
+    }
+  ]
+}
