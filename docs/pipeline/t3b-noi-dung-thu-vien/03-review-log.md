@@ -87,3 +87,40 @@ STATUS: REVISION_NEEDED
 2. [docs/pipeline/t3b-noi-dung-thu-vien/05-xac-nhan-nguoi-dung.md:21 và mục 3] X2 còn ghi "Chấp nhận tạm (orchestrator), chờ người dùng". Sửa cột "Đề xuất hiện tại" thành "Người dùng đã xác nhận 2026-12-16 (thẻ quyết định trong thread)"; ở mục 3 điền dòng X2 = chấp nhận, ngày 2026-12-16. Trạng thái đầu file giữ "Chờ xác nhận" cho các điểm còn lại (X1, X3-X6), có thể thêm "X2 đã xác nhận". Không đánh dấu X3 là đã xác nhận (đó là quyết định khác). (Mức nhẹ.)
 3. [docs/pipeline/t3b-noi-dung-thu-vien/02-develop-log.md:24] Dòng quyết định 1 còn ghi "Tạm chấp nhận, chờ người dùng xác nhận" và "Nếu người dùng từ chối: ...". Sửa thành đã được người dùng xác nhận 2026-12-16; giữ phần mô tả cách áp dụng. Cảnh báo/mục 8 không cần đổi. (Mức nhẹ.)
 4. [src/content/data/plants/rau-den.json:174] Mục lỗi thường gặp "Để sâu khoang, sâu xanh, sâu róm phá lá mà không bắt sâu non và ngắt ổ trứng sớm" có chi tiết "phá lá" và "sớm" không có trong RD-16 (chứng cứ chỉ nêu đối tượng hại và biện pháp bắt sâu non, ngắt ổ trứng). Đây là thông tin ngoài chứng cứ (S5). Sửa thành ví dụ: "Để sâu khoang, sâu xanh, sâu róm gây hại mà không bắt sâu non và ngắt ổ trứng". Chạy lại `npm test`, `npm run validate:content`, `npx prettier --check .`. (Mức nhẹ, không đổi khối/nguồn nên báo cáo và bảng truy vết không cần sửa.)
+
+---
+
+# Review vòng 2
+
+- Nhánh: `feature/t3b-noi-dung-thu-vien`, commit sửa `a8d0ae0` (so với `e22fff5`).
+- Người dùng đã xác nhận X2 (giai đoạn thu hoạch là chu kỳ lặp) ngày 2026-12-16.
+
+### 1. Kết quả lệnh (chạy lại trên `a8d0ae0`)
+
+| Lệnh | Kết quả |
+|---|---|
+| `npm run lint` | Pass (0 lỗi, 0 cảnh báo) |
+| `npm run typecheck` | Pass |
+| `npx prettier --check .` | Pass (All matched files use Prettier code style) |
+| `npm test` | Pass: 26 file, 624 test |
+| `npm run validate:content` | Pass: 3 test; "Hợp lệ: 3 cây, 10 nguồn, 70 khối có nguồn, contentVersion 1" |
+| `npm run build` | Pass (typecheck + vite build, 54 module) |
+
+### 2. Phạm vi diff `e22fff5..a8d0ae0`
+
+4 file, +17/-6: `docs/content-sources.md` (1 dòng), `02-develop-log.md` (dòng 24 + mục "Vòng 2"), `05-xac-nhan-nguoi-dung.md` (3 dòng), `rau-den.json` (1 dòng). Không có thay đổi code, schema, test hay dữ liệu nào ngoài 4 điểm cần sửa.
+
+### 3. Xác nhận các lỗi vòng 1
+
+| # | Lỗi vòng 1 | Kết quả | Dẫn chứng |
+|---|---|---|---|
+| 1 | `docs/content-sources.md:260` còn "chờ người dùng xác nhận" và điều kiện gỡ cây | Đã sửa | Dòng 260 ghi "Người dùng đã xác nhận ngày 2026-12-16 ... chu kỳ lặp"; câu gỡ cây / bản beta 1 cây đã bỏ. Câu "Báo cáo này đang chờ người dùng xác nhận" ở dòng 5 vẫn đúng vì X1, X3 đến X6 còn chờ |
+| 2 | `05-xac-nhan-nguoi-dung.md` X2 và mục 3 | Đã sửa | Trạng thái giữ "Chờ xác nhận" và ghi rõ còn chờ X1, X3 đến X6, X2 đã xác nhận 2026-12-16; bảng X2 có "Người dùng đã xác nhận 2026-12-16"; mục 3 X2 = chấp nhận, ngày 2026-12-16; X3 không đổi |
+| 3 | `02-develop-log.md:24` | Đã sửa | Ghi là X2, phân biệt với quyết định 1 ở mục 13 phân tích, đã được người dùng xác nhận 2026-12-16; câu "Nếu người dùng từ chối…" đã bỏ |
+| 4 | `rau-den.json:174` có "phá lá", "sớm" ngoài RD-16 | Đã sửa | Câu mới: "Để sâu khoang, sâu xanh, sâu róm gây hại mà không bắt sâu non và ngắt ổ trứng" khớp RD-16 (đối tượng hại; biện pháp bắt sâu non, ngắt ổ trứng). Không đổi khối/nguồn |
+
+### 4. Tiêu chí nghiệm thu
+
+Không có thay đổi code/dữ liệu ảnh hưởng tiêu chí ngoài 4 điểm trên, nên kết quả vòng 1 giữ nguyên. AC-T3b-4 và AC-T3b-11 chuyển thành Pass hoàn toàn (không còn điểm cần sửa). AC-T3b-10 (bước V) chưa đến lượt. AC-T3b-11 không chặn merge; X1, X3 đến X6 vẫn chờ người dùng.
+
+STATUS: APPROVED
