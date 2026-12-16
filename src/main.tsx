@@ -4,6 +4,7 @@ import { createBrowserRouter, RouterProvider } from 'react-router';
 import { AppRoot, type OpenRepositoriesHandlers } from './app/AppRoot';
 import { installE2eHook } from './app/e2e-hook';
 import { routes } from './app/routes';
+import { WelcomeGate } from './app/WelcomeGate';
 import { openIndexedDbRepositories, requestPersistentStorage, type DataRepositories } from './data';
 import './styles/index.css';
 
@@ -33,7 +34,9 @@ if (!rootElement) {
 createRoot(rootElement).render(
   <StrictMode>
     <AppRoot openRepositories={openRepositories} onReady={handleReady}>
-      <RouterProvider router={router} />
+      <WelcomeGate>
+        <RouterProvider router={router} />
+      </WelcomeGate>
     </AppRoot>
   </StrictMode>,
 );
