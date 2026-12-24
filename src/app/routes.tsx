@@ -1,5 +1,6 @@
 import { Navigate, type RouteObject } from 'react-router';
 import { EditPlantPage } from '../pages/EditPlantPage';
+import { EditJournalEntryPage, NewJournalEntryPage } from '../pages/JournalEntryPage';
 import { LibraryPage } from '../pages/LibraryPage';
 import { LibraryPlantPage } from '../pages/LibraryPlantPage';
 import { MyPlantsPage } from '../pages/MyPlantsPage';
@@ -28,6 +29,9 @@ export const routes: RouteObject[] = [
       { path: 'my-plants/:plantId', element: <PlantDetailPage /> },
       // T5 (FR-47): trang sửa. `/my-plants/a/b` khác `edit` vẫn rơi vào 404.
       { path: 'my-plants/:plantId/edit', element: <EditPlantPage /> },
+      // T7 (FR-2): ghi và sửa nhật ký là trang riêng.
+      { path: 'my-plants/:plantId/journal/new', element: <NewJournalEntryPage /> },
+      { path: 'my-plants/:plantId/journal/:entryId/edit', element: <EditJournalEntryPage /> },
       { path: 'library', element: <LibraryPage /> },
       { path: 'library/:slug', element: <LibraryPlantPage /> },
       { path: 'settings', element: <SettingsPage /> },

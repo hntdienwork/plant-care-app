@@ -153,6 +153,23 @@ export type JournalEntryPatch = Partial<Omit<NewJournalEntry, 'plantId'>>;
 
 export type NewPhoto = Pick<Photo, 'blob' | 'thumbnail' | 'mimeType' | 'width' | 'height'>;
 
+/** Mục nhật ký mới kèm ảnh mới (T7). Repository tự tạo ảnh và điền `photoIds` theo thứ tự `newPhotos`. */
+export interface JournalCreateWithPhotos {
+  entry: Omit<NewJournalEntry, 'photoIds'>;
+  newPhotos: NewPhoto[];
+}
+
+export interface JournalUpdateWithPhotos {
+  patch: Omit<JournalEntryPatch, 'photoIds'>;
+  /**
+   * Ảnh cũ giữ lại, đứng trước theo thứ tự này. Id không còn trong mục (vd vừa bị bỏ ở tab khác) thì bỏ qua,
+   * trừ khi vì thế mà mục không còn ghi chú lẫn ảnh: lỗi PHOTOS_GONE, không ghi gì.
+   */
+  keepPhotoIds: Uuid[];
+  /** Ảnh mới, thêm vào sau ảnh giữ lại. */
+  newPhotos: NewPhoto[];
+}
+
 export type SettingsPatch = Partial<Pick<Settings, 'welcomeSeenAt' | 'lastBackupAt'>>;
 
 export interface PlantRepository {
@@ -224,6 +241,15 @@ export interface JournalRepository {
   update(id: Uuid, patch: JournalEntryPatch): Promise<JournalEntry>;
   /** Ảnh của mục nhật ký mà không còn ai tham chiếu thì bị xoá. */
   delete(id: Uuid): Promise<void>;
+  /**
+   * T7: ghi mục và mọi ảnh mới trong MỘT transaction, chỉ khi cây còn active. Lỗi thì không ghi gì.
+   * Cây không tồn tại: MISSING_REFERENCE. Cây đã kết thúc: PLANT_NOT_ACTIVE.
+   */
+  createWithPhotos(input: JournalCreateWithPhotos): Promise<JournalEntry>;
+  /** T7: như trên cho sửa mục. Mục không tồn tại: NOT_FOUND. Ảnh bị bỏ mà không còn ai tham chiếu thì bị xoá. */
+  updateWithPhotos(id: Uuid, input: JournalUpdateWithPhotos): Promise<JournalEntry>;
+  /** T7: như `delete` nhưng chỉ khi mục còn tồn tại (NOT_FOUND) và cây còn active, trong cùng transaction. */
+  deleteIfPlantActive(id: Uuid): Promise<void>;
 }
 
 export interface PhotoRepository {

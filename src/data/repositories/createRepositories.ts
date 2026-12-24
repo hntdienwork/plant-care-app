@@ -11,6 +11,7 @@ import {
   type DataRepositories,
   type JournalEntry,
   type NewCareTask,
+  type NewPhoto,
   type Photo,
   type RepositoryClockOptions,
   type Settings,
@@ -120,6 +121,45 @@ export function createRepositories(
 
   function notFound(entity: string, id: string): DataError {
     return new DataError('NOT_FOUND', `${entity} ${id} does not exist`);
+  }
+
+  /** T7 (R7): cây phải còn và đang trồng, kiểm trong cùng transaction với thao tác ghi. */
+  async function assertPlantActive(ops: EngineOps, plantId: string): Promise<void> {
+    const plant = await ops.get('plants', plantId);
+    if (!plant) throw new DataError('MISSING_REFERENCE', `UserPlant ${plantId} does not exist`);
+    if (plant.status !== 'active') {
+      throw new DataError('PLANT_NOT_ACTIVE', `UserPlant ${plantId} is not active`);
+    }
+  }
+
+  /** Xây bản ghi Photo mới (đã kiểm tra cấu trúc). */
+  function buildPhoto(input: NewPhoto): Photo {
+    assertCreateInput(PHOTO_SPEC, input);
+    const t = nowIso();
+    const blob: unknown = input.blob;
+    const thumbnail: unknown = input.thumbnail;
+    const sizeBytes =
+      blob instanceof Blob && thumbnail instanceof Blob ? blob.size + thumbnail.size : -1;
+    const record: Photo = { id: newId(), createdAt: t, updatedAt: t, ...input, sizeBytes };
+    assertRecord(PHOTO_SPEC, record, PHOTO_EXTRA_FIELDS);
+    return record;
+  }
+
+  /** Ghi các ảnh mới trong transaction đang mở, trả id theo thứ tự đầu vào. */
+  async function putNewPhotos(ops: EngineOps, inputs: readonly NewPhoto[]): Promise<string[]> {
+    const ids: string[] = [];
+    for (const input of inputs) {
+      const photo = buildPhoto(input);
+      await ops.put('photos', photo);
+      ids.push(photo.id);
+    }
+    return ids;
+  }
+
+  function assertNewPhotosArg(newPhotos: unknown): void {
+    if (!Array.isArray(newPhotos)) {
+      throw new DataError('VALIDATION', 'JournalEntry: newPhotos must be an array');
+    }
   }
 
   /** Xây bản ghi CareTask mới (đã kiểm tra cấu trúc, chưa kiểm tham chiếu). */
@@ -540,18 +580,77 @@ export function createRepositories(
           await removeOrphanPhotos(ops, existing.photoIds);
         });
       },
+
+      async createWithPhotos({ entry, newPhotos }) {
+        assertCreateInput(JOURNAL_SPEC, entry);
+        assertNewPhotosArg(newPhotos);
+        return engine.write(PHOTO_REF_TABLES, async (ops) => {
+          await assertPlantActive(ops, entry.plantId);
+          const photoIds = await putNewPhotos(ops, newPhotos);
+          const t = nowIso();
+          const record: JournalEntry = {
+            id: newId(),
+            createdAt: t,
+            updatedAt: t,
+            ...entry,
+            photoIds,
+          };
+          assertRecord(JOURNAL_SPEC, record);
+          await ops.put('journal', record);
+          return cloneRecord(record);
+        });
+      },
+
+      async updateWithPhotos(id, { patch, keepPhotoIds, newPhotos }) {
+        assertIdArg('JournalEntry', id);
+        assertPatch(JOURNAL_SPEC, patch);
+        assertIdListArg('JournalEntry', keepPhotoIds);
+        assertNewPhotosArg(newPhotos);
+        return engine.write(PHOTO_REF_TABLES, async (ops) => {
+          const existing = await ops.get('journal', id);
+          if (!existing) throw notFound('JournalEntry', id);
+          await assertPlantActive(ops, existing.plantId);
+          const kept = keepPhotoIds.filter((p) => existing.photoIds.includes(p));
+          // Nơi gọi tưởng mục còn ảnh nhưng tab khác đã bỏ: không được lưu thành mục trống.
+          if (
+            kept.length < keepPhotoIds.length &&
+            kept.length + newPhotos.length === 0 &&
+            (patch.note ?? existing.note).trim() === ''
+          ) {
+            throw new DataError('PHOTOS_GONE', `Kept photos of JournalEntry ${id} are gone`);
+          }
+          const added = await putNewPhotos(ops, newPhotos);
+          const next: JournalEntry = {
+            ...existing,
+            ...patch,
+            photoIds: [...kept, ...added],
+            updatedAt: nextUpdatedAt(existing.updatedAt),
+          };
+          assertRecord(JOURNAL_SPEC, next);
+          await ops.put('journal', next);
+          await removeOrphanPhotos(
+            ops,
+            existing.photoIds.filter((p) => !kept.includes(p)),
+          );
+          return cloneRecord(next);
+        });
+      },
+
+      async deleteIfPlantActive(id) {
+        assertIdArg('JournalEntry', id);
+        await engine.write(PHOTO_REF_TABLES, async (ops) => {
+          const existing = await ops.get('journal', id);
+          if (!existing) throw notFound('JournalEntry', id);
+          await assertPlantActive(ops, existing.plantId);
+          await ops.delete('journal', id);
+          await removeOrphanPhotos(ops, existing.photoIds);
+        });
+      },
     },
 
     photos: {
       async create(input) {
-        assertCreateInput(PHOTO_SPEC, input);
-        const t = nowIso();
-        const blob: unknown = input.blob;
-        const thumbnail: unknown = input.thumbnail;
-        const sizeBytes =
-          blob instanceof Blob && thumbnail instanceof Blob ? blob.size + thumbnail.size : -1;
-        const record: Photo = { id: newId(), createdAt: t, updatedAt: t, ...input, sizeBytes };
-        assertRecord(PHOTO_SPEC, record, PHOTO_EXTRA_FIELDS);
+        const record = buildPhoto(input);
         return engine.write(['photos'], async (ops) => {
           await ops.put('photos', record);
           return cloneRecord(record);

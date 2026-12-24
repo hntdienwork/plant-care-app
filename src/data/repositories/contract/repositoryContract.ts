@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { DataError, type DataErrorCode } from '../errors';
 import { CURRENT_SCHEMA_VERSION } from '../schema';
 import type {
@@ -1323,6 +1323,247 @@ export function runRepositoryContract(name: string, factory: RepositoryFactory):
       await repos.journal.delete(entry.id);
       await repos.plants.delete(plant.id);
       expect(await repos.photos.getById(fresh.id)).not.toBeNull();
+    });
+  });
+
+  describe(`${name}: nhật ký kèm ảnh (T7, AC-T7-7b/7c)`, () => {
+    /** Mọi thứ T7 có thể đụng tới. Ảnh lấy theo id đã biết vì repository không có hàm liệt kê ảnh. */
+    async function snapshot(repos: DataRepositories, plantId: Uuid, photoIds: Uuid[]) {
+      return {
+        plant: await repos.plants.getById(plantId),
+        entries: await repos.journal.listByPlant(plantId),
+        photos: await Promise.all((await repos.photos.getMany(photoIds)).map(describePhoto)),
+      };
+    }
+
+    /**
+     * Repository có đồng hồ hỏng ở lần gọi thứ `failAt` (đếm từ lúc `arm`): mỗi ảnh và mỗi mục đọc đồng hồ
+     * một lần ngay trước khi ghi, nên lỗi rơi vào giữa transaction, sau khi các bản ghi trước đã được ghi.
+     */
+    async function setupFailing() {
+      const clock = createTestClock();
+      let remaining = Infinity;
+      let failed = false;
+      const repos = await factory({
+        now: () => {
+          remaining -= 1;
+          if (remaining === 0) {
+            failed = true;
+            return new Date(NaN);
+          }
+          return clock();
+        },
+      });
+      return {
+        repos,
+        arm: (failAt: number) => {
+          remaining = failAt;
+          failed = false;
+        },
+        wasTriggered: () => failed,
+      };
+    }
+
+    const ENTRY = { date: '2026-12-05', note: 'Cây lên đều', heightCm: 12.5, stageKey: 'nay-mam' };
+
+    it(`${name}: createWithPhotos ghi mục và ảnh, photoIds đúng thứ tự`, async () => {
+      const repos = await setup();
+      const plant = await withPlant(repos);
+      const entry = await repos.journal.createWithPhotos({
+        entry: { ...ENTRY, plantId: plant.id },
+        newPhotos: [newPhotoInput(1), newPhotoInput(2)],
+      });
+      expectBaseRecord(entry);
+      expect(entry).toMatchObject({ ...ENTRY, plantId: plant.id });
+      expect(await repos.journal.getById(entry.id)).toEqual(entry);
+      const photos = await repos.photos.getMany(entry.photoIds);
+      expect(photos).toHaveLength(2);
+      for (const [i, photo] of photos.entries()) {
+        const input = newPhotoInput(i + 1);
+        expect(await blobInfo(photo.blob)).toEqual(await blobInfo(input.blob));
+        expect(photo.sizeBytes).toBe(input.blob.size + input.thumbnail.size);
+      }
+      const plain = await repos.journal.createWithPhotos({
+        entry: { ...ENTRY, plantId: plant.id },
+        newPhotos: [],
+      });
+      expect(plain.photoIds).toEqual([]);
+    });
+
+    it(`${name}: updateWithPhotos giữ ảnh cũ đứng trước, thêm ảnh mới, xoá ảnh bị bỏ nếu không còn ai dùng`, async () => {
+      const repos = await setup();
+      const cover = await repos.photos.create(newPhotoInput(9));
+      const plant = await withPlant(repos, { coverPhotoId: cover.id });
+      const own = [];
+      for (const seed of [1, 2, 3]) own.push(await repos.photos.create(newPhotoInput(seed)));
+      const [a, b, c] = own.map((p) => p.id) as [Uuid, Uuid, Uuid];
+      const entry = await repos.journal.create(
+        newJournal(plant.id, { photoIds: [a, b, cover.id, c] }),
+      );
+      const updated = await repos.journal.updateWithPhotos(entry.id, {
+        patch: { note: 'Đã sửa', heightCm: null },
+        // Id không thuộc mục thì bỏ qua.
+        keepPhotoIds: [a, MISSING_ID, c],
+        newPhotos: [newPhotoInput(4)],
+      });
+      expect(updated.photoIds.slice(0, 2)).toEqual([a, c]);
+      expect(updated.photoIds).toHaveLength(3);
+      expect(updated).toMatchObject({ note: 'Đã sửa', heightCm: null, date: entry.date });
+      expect(updated.updatedAt > entry.updatedAt).toBe(true);
+      expect(await repos.journal.getById(entry.id)).toEqual(updated);
+      expect(await repos.photos.getMany(updated.photoIds)).toHaveLength(3);
+      expect(await repos.photos.getById(b)).toBeNull();
+      expect(await repos.photos.getById(cover.id)).not.toBeNull();
+    });
+
+    it(`${name}: deleteIfPlantActive xoá mục và ảnh riêng, giữ ảnh mục khác hoặc ảnh đại diện còn dùng`, async () => {
+      const repos = await setup();
+      const own = await repos.photos.create(newPhotoInput(1));
+      const shared = await repos.photos.create(newPhotoInput(2));
+      const cover = await repos.photos.create(newPhotoInput(3));
+      const plant = await withPlant(repos, { coverPhotoId: cover.id });
+      const entry = await repos.journal.create(
+        newJournal(plant.id, { photoIds: [own.id, shared.id, cover.id] }),
+      );
+      const other = await repos.journal.create(newJournal(plant.id, { photoIds: [shared.id] }));
+      await repos.journal.deleteIfPlantActive(entry.id);
+      expect(await repos.journal.listByPlant(plant.id)).toEqual([other]);
+      expect(await repos.photos.getById(own.id)).toBeNull();
+      expect(await repos.photos.getById(shared.id)).not.toBeNull();
+      expect(await repos.photos.getById(cover.id)).not.toBeNull();
+    });
+
+    // Lần đọc đồng hồ 1, 2 là hai ảnh, lần 3 là mục.
+    it.each([
+      ['ảnh thứ 2', 2],
+      ['bước ghi mục', 3],
+    ])(`${name}: lỗi ở %s thì tạo và sửa không ghi gì`, async (_label, failAt) => {
+      const ids: Uuid[] = [];
+      const { repos, arm, wasTriggered } = await setupFailing();
+      const plant = await withPlant(repos);
+      const kept = await repos.photos.create(newPhotoInput(1));
+      const dropped = await repos.photos.create(newPhotoInput(2));
+      ids.push(kept.id, dropped.id);
+      const entry = await repos.journal.create(newJournal(plant.id, { photoIds: ids }));
+      const before = await snapshot(repos, plant.id, ids);
+      const newPhotos = [newPhotoInput(3), newPhotoInput(4)];
+
+      const attempts = [
+        () => repos.journal.createWithPhotos({ entry: { ...ENTRY, plantId: plant.id }, newPhotos }),
+        () =>
+          repos.journal.updateWithPhotos(entry.id, {
+            patch: { note: 'Không được lưu' },
+            keepPhotoIds: [kept.id],
+            newPhotos,
+          }),
+      ];
+      for (const attempt of attempts) {
+        // Ghi lại id của các ảnh đã tạo trong transaction, để chứng minh chúng không nằm lại trong kho.
+        const uuid = vi.spyOn(crypto, 'randomUUID');
+        arm(failAt);
+        await errorOf(attempt());
+        const written = uuid.mock.results.map((r) => r.value as Uuid);
+        uuid.mockRestore();
+        expect(wasTriggered()).toBe(true);
+        expect(written).toHaveLength(failAt - 1);
+        expect(await repos.photos.getMany(written)).toEqual([]);
+        expect(await snapshot(repos, plant.id, ids)).toEqual(before);
+      }
+    });
+
+    it(`${name}: ảnh giữ lại đã bị tab khác thay: không lưu thành mục trống, mục và ảnh tab kia không đổi`, async () => {
+      const repos = await setup();
+      const plant = await withPlant(repos);
+      const entry = await repos.journal.createWithPhotos({
+        entry: { ...ENTRY, note: '', plantId: plant.id },
+        newPhotos: [newPhotoInput(1)],
+      });
+      // Tab A thay ảnh P bằng Q, tab B vẫn đang giữ P.
+      const other = await repos.journal.updateWithPhotos(entry.id, {
+        patch: {},
+        keepPhotoIds: [],
+        newPhotos: [newPhotoInput(2)],
+      });
+      const before = await snapshot(repos, plant.id, other.photoIds);
+      expect(before.photos).toHaveLength(1);
+      const stale = { keepPhotoIds: entry.photoIds, newPhotos: [] };
+      for (const patch of [{ heightCm: 5 }, { note: ' \n ', heightCm: 5 }]) {
+        await expectDataError(
+          repos.journal.updateWithPhotos(entry.id, { patch, ...stale }),
+          'PHOTOS_GONE',
+        );
+        expect(await snapshot(repos, plant.id, other.photoIds)).toEqual(before);
+      }
+      // Có ghi chú hoặc ảnh mới thì lần lưu sau thắng (G1).
+      const noted = await repos.journal.updateWithPhotos(entry.id, {
+        patch: { note: 'Có chữ' },
+        ...stale,
+      });
+      expect(noted).toMatchObject({ note: 'Có chữ', photoIds: [] });
+      const withPhoto = await repos.journal.updateWithPhotos(entry.id, {
+        patch: { note: '' },
+        keepPhotoIds: entry.photoIds,
+        newPhotos: [newPhotoInput(3)],
+      });
+      expect(withPhoto.photoIds).toHaveLength(1);
+    });
+
+    it(`${name}: ảnh mới sai cấu trúc thì VALIDATION, không ghi gì`, async () => {
+      const repos = await setup();
+      const plant = await withPlant(repos);
+      await expectDataError(
+        repos.journal.createWithPhotos({
+          entry: { ...ENTRY, plantId: plant.id },
+          newPhotos: [newPhotoInput(1), { ...newPhotoInput(2), width: 0 }],
+        }),
+        'VALIDATION',
+      );
+      expect(await repos.journal.listByPlant(plant.id)).toEqual([]);
+    });
+
+    it(`${name}: cây đã kết thúc thì PLANT_NOT_ACTIVE, tạo/sửa/xoá không ghi gì`, async () => {
+      const repos = await setup();
+      const plant = await withPlant(repos);
+      const photo = await repos.photos.create(newPhotoInput(1));
+      const entry = await repos.journal.create(newJournal(plant.id, { photoIds: [photo.id] }));
+      await repos.plants.update(plant.id, { status: 'harvested', endedOn: '2026-12-20' });
+      const before = await snapshot(repos, plant.id, [photo.id]);
+      const newPhotos = [newPhotoInput(2)];
+      await expectDataError(
+        repos.journal.createWithPhotos({ entry: { ...ENTRY, plantId: plant.id }, newPhotos }),
+        'PLANT_NOT_ACTIVE',
+      );
+      await expectDataError(
+        repos.journal.updateWithPhotos(entry.id, {
+          patch: { note: 'x' },
+          keepPhotoIds: [],
+          newPhotos,
+        }),
+        'PLANT_NOT_ACTIVE',
+      );
+      await expectDataError(repos.journal.deleteIfPlantActive(entry.id), 'PLANT_NOT_ACTIVE');
+      expect(await snapshot(repos, plant.id, [photo.id])).toEqual(before);
+    });
+
+    it(`${name}: cây hoặc mục không tồn tại thì MISSING_REFERENCE / NOT_FOUND`, async () => {
+      const repos = await setup();
+      await expectDataError(
+        repos.journal.createWithPhotos({
+          entry: { ...ENTRY, plantId: MISSING_ID },
+          newPhotos: [newPhotoInput(1)],
+        }),
+        'MISSING_REFERENCE',
+      );
+      expect(await repos.journal.listByPlant(MISSING_ID)).toEqual([]);
+      await expectDataError(
+        repos.journal.updateWithPhotos(MISSING_ID, {
+          patch: { note: 'x' },
+          keepPhotoIds: [],
+          newPhotos: [newPhotoInput(1)],
+        }),
+        'NOT_FOUND',
+      );
+      await expectDataError(repos.journal.deleteIfPlantActive(MISSING_ID), 'NOT_FOUND');
     });
   });
 }

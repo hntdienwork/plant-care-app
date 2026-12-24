@@ -249,6 +249,9 @@ export class ScheduleStore {
     });
   };
 
+  /** Thông báo kết quả không có Hoàn tác (vd "Đã lưu nhật ký." của T7). Không hiện lại khi tải lại trang. */
+  notify = (message: string): void => this.addNotice({ tone: 'info', message, undoTaskId: null });
+
   /** FR-26. Gỡ thông báo ngay nên bấm nhiều lần chỉ có một tác dụng. */
   undo = async (noticeId: number): Promise<void> => {
     const notice = this.state.notices.find((n) => n.id === noticeId);

@@ -450,8 +450,8 @@ test.describe('QC T5 - danh sách, chi tiết, vòng đời (AC-T5-4..8)', () =>
       await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
     }
     await expect(page.getByRole('link', { name: 'Sửa', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Ghi nhật ký' })).toBeDisabled();
-    await expect(page.getByText('Tính năng nhật ký đang được xây dựng.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Ghi nhật ký' })).toBeEnabled();
+    await expect(page.getByText('Tính năng nhật ký đang được xây dựng.')).toHaveCount(0);
     const src = page.getByRole('link', { name: 'Xem nguồn tham khảo' });
     await expect(src).toHaveAttribute('href', /^\/library\/rau-den(#.*)?$/);
     expect(rd.water.frequency).toBeUndefined();

@@ -1,6 +1,6 @@
 /**
  * Xử lý ảnh người dùng chọn (FR-30 của T5): kiểm file, giải mã, thu nhỏ, tạo thumbnail.
- * Không gắn vào component nào để T7 (nhật ký có ảnh) dùng lại. Cần trình duyệt (canvas); unit test chỉ kiểm
+ * Dùng chung cho ảnh đại diện và ảnh nhật ký (T7), không gắn vào component nào. Cần trình duyệt (canvas); unit test chỉ kiểm
  * phần tính kích thước ở `src/domain/image-size.ts`, phần này kiểm bằng e2e Chromium (RR4).
  */
 import {
@@ -39,11 +39,15 @@ interface DecodedImage {
   release: () => void;
 }
 
-/** Giải mã bằng createImageBitmap; trình duyệt không hỗ trợ định dạng đó thì thử qua <img> (vd HEIC trên Safari). */
+/**
+ * Giải mã bằng createImageBitmap; trình duyệt không hỗ trợ định dạng đó thì thử qua <img> (vd HEIC trên Safari).
+ * T7 (FR-12): nêu rõ hướng theo EXIF, vì mặc định của trình duyệt cũ là bỏ qua. Trình duyệt không nhận tuỳ chọn này
+ * thì ném lỗi và rơi về <img>, vốn đã xoay theo EXIF.
+ */
 async function decode(file: Blob): Promise<DecodedImage> {
   if (typeof createImageBitmap === 'function') {
     try {
-      const bitmap = await createImageBitmap(file);
+      const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
       return {
         source: bitmap,
         size: { width: bitmap.width, height: bitmap.height },
