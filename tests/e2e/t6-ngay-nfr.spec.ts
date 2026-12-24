@@ -168,6 +168,11 @@ test('AC-T6-11: tên dài không cuộn ngang, vùng chạm đủ lớn, thông 
   await expect(undoButtons(page)).toBeVisible();
   await expectTouchTarget(undoButtons(page), 'Hoàn tác');
   await expectNoHorizontalScroll(page);
+  // Chữ bị cắt đúng 3 dòng, không lộ dòng thứ 4 trong phần đệm.
+  const lines = await notices(page)
+    .locator('p')
+    .evaluate((p) => p.getBoundingClientRect().height / parseFloat(getComputedStyle(p).lineHeight));
+  expect(lines).toBeLessThanOrEqual(3.01);
   const notice = (await notices(page).boundingBox())!;
   const nav = (await mainNav(page).boundingBox())!;
   expect(notice.y + notice.height).toBeLessThanOrEqual(nav.y);

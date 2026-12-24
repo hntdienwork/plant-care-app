@@ -79,3 +79,36 @@ Nhánh: `feature/t6-lich-cham-soc`. Phân tích: `01-phan-tich.md` (FR-1 … FR-
 | `npm run test:e2e` | 481 passed, 20 skipped (skip theo viewport có từ trước), **3 failed** (cùng một test ở 3 viewport, điểm 1 mục 0). |
 | `npx playwright test t6-schema` (thêm sau lượt trên, không đổi mã `src/`) | 3 passed. |
 | `npm run build` (sau e2e) | Pass, không cảnh báo chunk, `dist/` không có hook e2e. |
+
+## Vòng 2 (sau QC vòng 1)
+
+Nhánh `fix/t6-qc-vong-1`, tách từ `main` (`af2c996`).
+
+| Mục | File | Thay đổi |
+|---|---|---|
+| A (lỗi chặn, AC-T6-16) | `src/pages/TodayPage.test.tsx` | `setup()` tạo từng việc bằng `create`, `createdAt` tăng 1 ms mỗi lần ghi, nên thứ tự hiển thị luôn theo `titles`. Kỳ vọng của test giữ nguyên. |
+| B | `src/components/schedule/NoticeBar.tsx` | Vùng `role="status"` luôn có trong DOM, kể cả khi trống. `aria-atomic="false"` để thông báo mới không làm đọc lại các thông báo đang hiện. Từng thông báo không còn `role` riêng. |
+| C | `NoticeBar.tsx` | `py-2` chuyển ra thẻ bọc, `<p>` chỉ còn `line-clamp-3`. |
+| D | `src/pages/PlantDetailPage.tsx` | `store.refresh()` trong `finally` như `TodayPage`. Hộp thoại giữ cặp giai đoạn lúc mở. |
+| E | `tests/e2e/t5-form.spec.ts` | Tên test AC-T5-2g: "0 CareTask" thành "1 CareTask". |
+
+**Vì sao D phải giữ cặp giai đoạn lúc mở:** sau khi đọc lại, nếu hộp thoại vẫn lấy giai đoạn từ dữ liệu trang thì nó tự đổi thành "Chuyển sang giai đoạn <sau nữa>". Bấm lại sẽ nhảy thêm một giai đoạn. Nếu cây đã ở giai đoạn cuối thì hộp thoại và thông báo lỗi biến mất. `TodayPage` đã giữ sẵn như vậy.
+
+**Soát thứ tự (mục A):** đã tìm mọi chỗ dùng `createMany`/`createdAt` và `Date` giả trong `src/`, `tests/e2e/`. Không có test nào khác cần sửa: các test còn lại dùng `dueDate` khác nhau, so theo id/tiêu đề, so hai lần đọc cùng dữ liệu, hoặc dùng đồng hồ tăng dần. Hai e2e so thứ tự cây trong ô chọn (`t6-today` AC-T6-7c, `qc-t6` "tự thêm việc") tạo cây bằng các lần ghi riêng với đồng hồ thật; chạy lặp ở dưới không fail.
+
+**Test mới/bổ sung** (đã chạy với mã cũ và đều fail đúng chỗ):
+- B: `TodayPage.test.tsx` "vùng thông báo role="status" có sẵn…".
+- C: `t6-ngay-nfr.spec.ts` AC-T6-11, chiều cao chữ không quá 3 dòng (mã cũ: 3,67 dòng ở cả 3 viewport).
+- D: `PlantDetailPage.test.tsx` (file mới). Ca "tab khác đã chuyển" fail với mã cũ; ca "lỗi lưu" là ca giữ hành vi, pass với cả hai.
+
+| Lệnh | Kết quả |
+|---|---|
+| `lint`, `format:check`, `typecheck`, `npm test` chạy song song | Pass cả 4 |
+| `npm test` toàn bộ, 5 lần (gồm lần trên) | 5/5 xanh, mỗi lần 46 file, 910 test |
+| `TodayPage.test.tsx`, lặp 30 lần | 0 fail |
+| `PlantDetailPage.test.tsx`, `src/features`, `src/components/my-plants`, `src/app`, `src/data/repositories`, lặp 25 lần | 0 fail |
+| e2e `t6-*`, `qc-t6-*`, `t5-actions`, `t5-detail`, `t5-form` | 190 passed, 2 skipped (có từ trước), 0 fail |
+| e2e hai test thứ tự cây, `--repeat-each 8` × 3 viewport | 48 passed |
+| `npm run build` (cuối) | Pass, không cảnh báo chunk (index 151,39 kB, vendor 379,62 kB), `dist/` không có hook e2e |
+
+Chưa chạy toàn bộ e2e ở vòng này (để review/QC chạy). Chưa thử B bằng trình đọc màn hình thật.
