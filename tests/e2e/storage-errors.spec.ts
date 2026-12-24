@@ -109,9 +109,9 @@ test.describe('IndexedDB không dùng được (AC-T2-6)', () => {
     page,
   }) => {
     const errors = collectPageErrors(page);
-    // Tạo DB "vuon-nha" ở version gốc 20 (= version 2 của app) trước khi app mở (cùng hàng đợi).
+    // Tạo DB "vuon-nha" ở version gốc 30 (= version 3 của app) trước khi app mở (cùng hàng đợi).
     await page.addInitScript(() => {
-      const request = indexedDB.open('vuon-nha', 20);
+      const request = indexedDB.open('vuon-nha', 30);
       request.onsuccess = () => request.result.close();
     });
     await page.goto('/today');
@@ -121,6 +121,6 @@ test.describe('IndexedDB không dùng được (AC-T2-6)', () => {
       const dbs = await indexedDB.databases();
       return dbs.find((d) => d.name === 'vuon-nha')?.version;
     });
-    expect(version).toBe(20);
+    expect(version).toBe(30);
   });
 });
