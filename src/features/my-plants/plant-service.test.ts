@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { listPlants } from '../../content/library';
 import {
   createInMemoryRepositories,
   DataError,
@@ -6,6 +7,7 @@ import {
   type NewCareTask,
   type NewUserPlant,
 } from '../../data';
+import { syncPlantSchedule } from '../schedule/schedule-service';
 import {
   createPlant,
   deletePlant,
@@ -143,6 +145,92 @@ describe('AC-T5-6a/6c: transitionStage (R3)', () => {
     expect(after.tasks.map((t) => [t.id, t.status])).toEqual(
       before.tasks.map((t) => [t.id, t.status]),
     );
+  });
+});
+
+describe('T6: createPlant và transitionStage tạo lịch khi biết loại cây (AC-T6-1g, 9f, FR-27, FR-28)', () => {
+  const ot = listPlants().find((p) => p.slug === 'ot')!;
+  const [first, second] = ot.stages;
+  const input = {
+    speciesSlug: 'ot',
+    name: 'Cây',
+    startDate: D,
+    plantingMethod: ot.plantingMethods[0]!.key,
+    location: null,
+    currentStageKey: first!.key,
+    stageEnteredOn: D,
+    photo: null,
+  };
+  const checks = async (repos: DataRepositories, plantId: string) =>
+    (await repos.careTasks.listByPlant(plantId)).map((t) => [t.stageKey, t.type, t.status]);
+
+  it('tạo cây: đúng 1 việc R4; chuyển chủ động: việc cũ cancelled, có 1 việc mới; đồng bộ lại không đổi', async () => {
+    const repos = createInMemoryRepositories();
+    const plant = await createPlant(repos, input, { species: ot, today: D });
+    expect(await checks(repos, plant.id)).toEqual([[first!.key, 'stage-check', 'pending']]);
+    const moved = await transitionStage(repos, plant.id, ot.stages, '2026-12-20', { species: ot });
+    const tasks = await repos.careTasks.listByPlant(plant.id);
+    expect(tasks.map((t) => [t.stageKey, t.status, t.dueDate]).sort()).toEqual(
+      [
+        [first!.key, 'cancelled', '2027-01-15'],
+        [second!.key, 'pending', '2026-12-25'],
+      ].sort(),
+    );
+    await syncPlantSchedule(repos, moved, ot, '2026-12-20');
+    expect(await repos.careTasks.listByPlant(plant.id)).toEqual(tasks);
+  });
+
+  it('[Đã có]: việc R4 được trả lời thành done, việc khác của giai đoạn cũ cancelled, việc người dùng giữ nguyên', async () => {
+    const repos = createInMemoryRepositories();
+    const plant = await createPlant(repos, input, { species: ot, today: D });
+    const [check] = await repos.careTasks.listByPlant(plant.id);
+    const [old, user] = await repos.careTasks.createMany([
+      task(plant.id, first!.key, 'pending'),
+      { ...task(plant.id, null, 'pending'), origin: 'user' },
+    ]);
+    await transitionStage(repos, plant.id, ot.stages, D, {
+      species: ot,
+      expectedStageKey: first!.key,
+      completeTaskId: check!.id,
+    });
+    const done = await repos.careTasks.getById(check!.id);
+    expect(done!.status).toBe('done');
+    expect(done!.completedAt).not.toBeNull();
+    expect((await repos.careTasks.getById(old!.id))!.status).toBe('cancelled');
+    expect(await repos.careTasks.getById(user!.id)).toEqual(user);
+  });
+
+  it('xác nhận hai lần từ cùng một giai đoạn (vd 2 tab): lần sau bị từ chối, không nhảy thêm giai đoạn', async () => {
+    const repos = createInMemoryRepositories();
+    const plant = await createPlant(repos, input, { species: ot, today: D });
+    const options = { species: ot, expectedStageKey: first!.key };
+    await transitionStage(repos, plant.id, ot.stages, D, options);
+    const before = await snapshot(repos, plant.id);
+    const error = await transitionStage(repos, plant.id, ot.stages, D, options).catch(
+      (e: unknown) => e,
+    );
+    expect((error as PlantActionRefusedError).reason).toBe('stale');
+    expect(saveErrorMessage(error, 'x')).toMatch(/đã được chuyển giai đoạn/);
+    expect(await snapshot(repos, plant.id)).toEqual(before);
+  });
+
+  it('AC-T6-9f: bước tạo lịch lỗi thì cây vẫn được tạo/chuyển, lần đồng bộ sau bù đủ', async () => {
+    const repos = createInMemoryRepositories();
+    const apply = vi
+      .spyOn(repos.careTasks, 'applyGenerated')
+      .mockRejectedValueOnce(new DataError('QUOTA_EXCEEDED', 'x'));
+    const plant = await createPlant(repos, input, { species: ot, today: D });
+    expect(await repos.plants.getById(plant.id)).toEqual(plant);
+    expect(await checks(repos, plant.id)).toEqual([]);
+    await syncPlantSchedule(repos, plant, ot, D);
+    expect(await checks(repos, plant.id)).toHaveLength(1);
+
+    apply.mockRejectedValueOnce(new DataError('QUOTA_EXCEEDED', 'x'));
+    const moved = await transitionStage(repos, plant.id, ot.stages, D, { species: ot });
+    expect(moved.currentStageKey).toBe(second!.key);
+    expect(await checks(repos, plant.id)).toEqual([[first!.key, 'stage-check', 'cancelled']]);
+    await syncPlantSchedule(repos, moved, ot, D);
+    expect(await checks(repos, plant.id)).toContainEqual([second!.key, 'stage-check', 'pending']);
   });
 });
 

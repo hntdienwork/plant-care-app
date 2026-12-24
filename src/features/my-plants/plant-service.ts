@@ -5,7 +5,8 @@
  * Repository không có transaction nhiều bảng (RR2), nên thao tác nhiều bước ghi theo thứ tự an toàn và khi lỗi
  * thì tự dọn/hoàn tác phần đã ghi (best effort), rồi ném lại lỗi gốc để UI báo.
  *
- * Điểm móc cho T6 (lịch việc): sau `createPlant` và sau `transitionStage` (xem chú thích "T6").
+ * T6: nơi gọi truyền loại cây thì `createPlant` và `transitionStage` tạo luôn lịch việc. Tạo lịch lỗi không làm
+ * hỏng thao tác chính, lần đồng bộ sau tự bù (Q12).
  */
 import {
   DataError,
@@ -22,12 +23,21 @@ import {
   type EndReason,
   type TransitionRefusal,
 } from '../../domain/plant-lifecycle';
+import type { ScheduleSpeciesLike } from '../../domain/care-schedule';
+import { nowIsoString } from '../../lib/today';
+import { syncPlantSchedule } from '../schedule/schedule-service';
+
+type RefusalReason =
+  | TransitionRefusal
+  | 'not-active'
+  /** Cây đã sang giai đoạn khác ở nơi khác (vd tab khác) kể từ lúc hiển thị. */
+  | 'stale';
 
 /** Thao tác bị từ chối theo quy tắc (không đổi dữ liệu nào). */
 export class PlantActionRefusedError extends Error {
-  readonly reason: TransitionRefusal | 'not-active';
+  readonly reason: RefusalReason;
 
-  constructor(reason: TransitionRefusal | 'not-active') {
+  constructor(reason: RefusalReason) {
     super(`Plant action refused: ${reason}`);
     this.name = 'PlantActionRefusedError';
     this.reason = reason;
@@ -45,6 +55,21 @@ async function runCompensations(steps: Array<() => Promise<unknown>>): Promise<v
   }
 }
 
+/** FR-16: tạo lịch ngay sau khi đã lưu cây. Lỗi thì bỏ qua, lần đồng bộ sau tự bù. */
+async function createScheduleBestEffort(
+  repos: DataRepositories,
+  plant: UserPlant,
+  species: ScheduleSpeciesLike | undefined,
+  today: string,
+): Promise<void> {
+  if (!species) return;
+  try {
+    await syncPlantSchedule(repos, plant, species, today);
+  } catch {
+    // Đã lưu xong thao tác chính. Lịch được tạo bù ở lần đồng bộ kế tiếp.
+  }
+}
+
 export interface CreatePlantInput {
   speciesSlug: string;
   name: string;
@@ -58,14 +83,17 @@ export interface CreatePlantInput {
 }
 
 /**
- * FR-14/FR-15: tạo 1 Photo (nếu có), 1 UserPlant đang trồng, 1 StageHistory đang mở. Không tạo CareTask (Q1).
+ * FR-14/FR-15: tạo 1 Photo (nếu có), 1 UserPlant đang trồng, 1 StageHistory đang mở.
+ * T6: có `schedule` thì tạo lịch việc của giai đoạn đầu.
  * Lỗi ở bất kỳ bước nào thì dọn mọi bản ghi của lần lưu này rồi ném lại lỗi gốc.
  */
 export async function createPlant(
   repos: DataRepositories,
   input: CreatePlantInput,
+  schedule?: { species: ScheduleSpeciesLike; today: string },
 ): Promise<UserPlant> {
   const cleanup: Array<() => Promise<unknown>> = [];
+  let plant: UserPlant;
   try {
     let coverPhotoId: string | null = null;
     if (input.photo) {
@@ -73,7 +101,7 @@ export async function createPlant(
       coverPhotoId = photo.id;
       cleanup.push(() => repos.photos.delete(photo.id));
     }
-    const plant = await repos.plants.create({
+    plant = await repos.plants.create({
       speciesSlug: input.speciesSlug,
       name: input.name,
       startDate: input.startDate,
@@ -87,19 +115,20 @@ export async function createPlant(
       endedOn: null,
     });
     // plants.delete xoá kèm dữ liệu con và ảnh đại diện không còn tham chiếu (R8).
-    cleanup.push(() => repos.plants.delete(plant.id));
+    const plantId = plant.id;
+    cleanup.push(() => repos.plants.delete(plantId));
     await repos.stageHistory.create({
       plantId: plant.id,
       stageKey: input.currentStageKey,
       enteredOn: input.stageEnteredOn,
       exitedOn: null,
     });
-    // T6: tạo lịch việc cho cây mới ở đây.
-    return plant;
   } catch (error) {
     await runCompensations(cleanup);
     throw error;
   }
+  if (schedule) await createScheduleBestEffort(repos, plant, schedule.species, schedule.today);
+  return plant;
 }
 
 async function getPlantOrThrow(repos: DataRepositories, plantId: string): Promise<UserPlant> {
@@ -108,20 +137,20 @@ async function getPlantOrThrow(repos: DataRepositories, plantId: string): Promis
   return plant;
 }
 
-/** Huỷ việc, đóng StageHistory, có hoàn tác khi bước sau lỗi. */
+/** Huỷ (hoặc hoàn thành) việc còn pending, đóng StageHistory, có hoàn tác khi bước sau lỗi. */
 async function applyCancelAndClose(
   repos: DataRepositories,
-  cancelTaskIds: readonly string[],
+  taskChanges: ReadonlyArray<{ id: string; patch: CareTaskPatch }>,
   closeHistory: readonly StageHistory[],
   today: string,
   compensations: Array<() => Promise<unknown>>,
 ): Promise<void> {
-  if (cancelTaskIds.length > 0) {
-    const cancelled: CareTaskPatch = { status: 'cancelled', completedAt: null };
-    await repos.careTasks.updateMany(cancelTaskIds.map((id) => ({ id, patch: cancelled })));
+  if (taskChanges.length > 0) {
+    // Chỉ đổi việc còn pending lúc ghi: việc vừa được xử lý ở tab khác giữ nguyên.
+    const changed = await repos.careTasks.updatePending([...taskChanges]);
     compensations.push(() =>
       repos.careTasks.updateMany(
-        cancelTaskIds.map((id) => ({ id, patch: { status: 'pending', completedAt: null } })),
+        changed.map(({ id }) => ({ id, patch: { status: 'pending', completedAt: null } })),
       ),
     );
   }
@@ -129,6 +158,17 @@ async function applyCancelAndClose(
     await repos.stageHistory.update(history.id, { exitedOn: today });
     compensations.push(() => repos.stageHistory.update(history.id, { exitedOn: null }));
   }
+}
+
+const CANCELLED: CareTaskPatch = { status: 'cancelled', completedAt: null };
+
+export interface TransitionOptions {
+  /** Giai đoạn đang hiển thị khi người dùng xác nhận. Cây đã ở giai đoạn khác thì từ chối ('stale'). */
+  expectedStageKey?: string;
+  /** Việc kiểm tra chuyển giai đoạn (R4) được trả lời [Đã có]: thành 'done' thay vì 'cancelled' (FR-27). */
+  completeTaskId?: string;
+  /** Loại cây, để tạo lịch của giai đoạn mới. */
+  species?: ScheduleSpeciesLike;
 }
 
 /**
@@ -141,8 +181,16 @@ export async function transitionStage(
   plantId: string,
   stages: readonly { readonly key: string }[],
   today: string,
+  options: TransitionOptions = {},
 ): Promise<UserPlant> {
   const plant = await getPlantOrThrow(repos, plantId);
+  if (
+    options.expectedStageKey !== undefined &&
+    plant.status === 'active' &&
+    plant.currentStageKey !== options.expectedStageKey
+  ) {
+    throw new PlantActionRefusedError('stale');
+  }
   const [tasks, history] = await Promise.all([
     repos.careTasks.listByPlant(plantId),
     repos.stageHistory.listByPlant(plantId),
@@ -150,19 +198,27 @@ export async function transitionStage(
   const plan = planStageTransition({ plant, stages, tasks, history, today });
   if (!plan.ok) throw new PlantActionRefusedError(plan.reason);
 
+  const taskChanges = plan.cancelTaskIds.map((id) => ({
+    id,
+    patch:
+      id === options.completeTaskId
+        ? ({ status: 'done', completedAt: nowIsoString() } satisfies CareTaskPatch)
+        : CANCELLED,
+  }));
   const compensations: Array<() => Promise<unknown>> = [];
+  let updated: UserPlant;
   try {
     const toClose = history.filter((h) => plan.closeHistoryIds.includes(h.id));
-    await applyCancelAndClose(repos, plan.cancelTaskIds, toClose, today, compensations);
+    await applyCancelAndClose(repos, taskChanges, toClose, today, compensations);
     const created = await repos.stageHistory.create({ plantId, ...plan.newHistory });
     compensations.push(() => repos.stageHistory.delete(created.id));
-    const updated = await repos.plants.update(plantId, plan.plantPatch);
-    // T6: tạo lịch việc của giai đoạn mới ở đây.
-    return updated;
+    updated = await repos.plants.update(plantId, plan.plantPatch);
   } catch (error) {
     await runCompensations(compensations);
     throw error;
   }
+  await createScheduleBestEffort(repos, updated, options.species, today);
+  return updated;
 }
 
 /**
@@ -187,7 +243,8 @@ export async function endPlant(
   const compensations: Array<() => Promise<unknown>> = [];
   try {
     const toClose = history.filter((h) => plan.closeHistoryIds.includes(h.id));
-    await applyCancelAndClose(repos, plan.cancelTaskIds, toClose, today, compensations);
+    const taskChanges = plan.cancelTaskIds.map((id) => ({ id, patch: CANCELLED }));
+    await applyCancelAndClose(repos, taskChanges, toClose, today, compensations);
     return await repos.plants.update(plantId, plan.plantPatch);
   } catch (error) {
     await runCompensations(compensations);
@@ -248,6 +305,9 @@ export async function editPlant(
 export function saveErrorMessage(error: unknown, fallback: string): string {
   if (isDataError(error, 'QUOTA_EXCEEDED')) {
     return 'Bộ nhớ trình duyệt đã đầy. Hãy xoá bớt ảnh hoặc cây cũ rồi thử lại.';
+  }
+  if (error instanceof PlantActionRefusedError && error.reason === 'stale') {
+    return 'Cây đã được chuyển giai đoạn ở nơi khác. Hãy đóng hộp thoại và xem lại.';
   }
   return fallback;
 }
