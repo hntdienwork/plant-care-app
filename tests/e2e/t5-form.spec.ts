@@ -8,6 +8,7 @@ import {
   expectTouchTarget,
   h1,
   makePng,
+  minDays,
   readPlant,
   SLUGS,
   stage,
@@ -151,7 +152,15 @@ test.describe('Form tạo cây (AC-T5-2)', () => {
       enteredOn: today,
       exitedOn: null,
     });
-    expect(data.tasks).toHaveLength(0);
+    // T6: đúng 1 việc là việc kiểm tra chuyển giai đoạn, hạn = ngày vào + minDays theo dữ liệu.
+    expect(data.tasks).toHaveLength(1);
+    expect(data.tasks[0]).toMatchObject({
+      type: 'stage-check',
+      stageKey: start.key,
+      status: 'pending',
+      origin: 'auto',
+      dueDate: addDays(today, minDays(start)),
+    });
 
     await page.goBack();
     await expect(page).toHaveURL(/\/library\/ot$/);

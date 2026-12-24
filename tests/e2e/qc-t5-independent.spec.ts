@@ -280,7 +280,7 @@ test.describe('QC T5 - form tạo cây (AC-T4-8, AC-T5-2, AC-T5-3)', () => {
     await expect(page).toHaveURL(/\/my-plants\/[0-9a-f-]{36}$/);
   });
 
-  test('tạo cây mặc định: Đã thêm cây, bước tiếp theo từ dữ liệu, 0 CareTask, Back không tạo lại', async ({
+  test('tạo cây mặc định: Đã thêm cây, bước tiếp theo từ dữ liệu, 1 CareTask (T6), Back không tạo lại', async ({
     page,
   }) => {
     await passWelcome(page, '/library/ot');
@@ -298,7 +298,18 @@ test.describe('QC T5 - form tạo cây (AC-T4-8, AC-T5-2, AC-T5-3)', () => {
     const c = await counts(page);
     expect(c.plants).toBe(1);
     expect(c.history).toBe(1);
-    expect(c.tasks).toBe(0);
+    // T6: đúng 1 việc (kiểm tra chuyển giai đoạn), hạn = ngày vào + minDays.
+    expect(c.tasks).toBe(1);
+    const [check] = await page.evaluate(
+      (pid) => (window as any).__PLANT_CARE_E2E__.careTasks.listByPlant(pid),
+      c.list[0].id,
+    );
+    expect(check).toMatchObject({
+      type: 'stage-check',
+      stageKey: s.key,
+      status: 'pending',
+      dueDate: shift(today, minDays(s)),
+    });
     expect(c.list[0]).toMatchObject({
       status: 'active',
       currentStageKey: s.key,
@@ -447,7 +458,10 @@ test.describe('QC T5 - danh sách, chi tiết, vòng đời (AC-T5-4..8)', () =>
     const water = page.locator('[data-section="water"]');
     await expect(water).toContainText('Chưa có lịch tưới tự động cho cây này');
     expect(await water.innerText()).not.toMatch(/\d/);
-    await expect(page.getByText('Chưa có việc nào được lên lịch cho cây này.')).toBeVisible();
+    // T6: có việc kiểm tra chuyển giai đoạn với ngày đúng (giai đoạn này chưa phải giai đoạn cuối).
+    await expect(page.locator('[data-section="upcoming"] [data-due]')).toHaveText(
+      vn(shift(exp.entered, minDays(exp.stage))),
+    );
 
     // Chuyển giai đoạn (k -> k+1), Huỷ không đổi, Chuyển có đổi, tải lại vẫn đúng.
     const next = rd.stages[exp.idx + 1];
@@ -468,6 +482,7 @@ test.describe('QC T5 - danh sách, chi tiết, vòng đời (AC-T5-4..8)', () =>
     await expect(page.locator('[data-stage-name]')).toHaveText(next.name);
     await expect(page.getByText(`Giai đoạn ${k + 1}/${n}`).first()).toBeVisible();
     if (k + 1 === n) {
+      await expect(page.getByText('Chưa có việc nào được lên lịch cho cây này.')).toBeVisible();
       await expect(page.getByText('Đây là giai đoạn cuối.').first()).toBeVisible();
       await expect(page.getByText(/Dự kiến chuyển giai đoạn/)).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'Chuyển giai đoạn' })).toBeDisabled();
