@@ -3,7 +3,7 @@
 - Nhánh: `feature/t7-nhat-ky-va-anh`, commit được review: `03637dd` (diff `git diff main...HEAD`: 38 file, +3857/-38).
 - Đầu vào: `01-phan-tich.md`, `02-develop-log.md`.
 
-**STATUS: REVISION_NEEDED** (1 lỗi phải sửa)
+**STATUS vòng 1: REVISION_NEEDED** (1 lỗi phải sửa). **Kết luận mới nhất: APPROVED ở vòng 2**, xem cuối file.
 
 ## CẦN SỬA
 
@@ -75,3 +75,46 @@ FR-1 đến FR-28: đã đối chiếu, đạt, trừ FR-6 (CẦN SỬA 1) và l
 2. Hai tab, mục không trống: ảnh tab kia vừa thêm vẫn bị xoá im lặng. Đúng G1, nhưng nên có ticket cảnh báo "mục đã đổi ở nơi khác".
 3. `stageKey` tính ngoài transaction (`journal-service.ts`): khoảng hở rất nhỏ, chấp nhận.
 4. Duyệt ẩn danh có thể báo đầy bộ nhớ dai dẳng sau một lần lưu bị từ chối (develop log điểm 3). Nên cân nhắc khi làm T8.
+
+---
+
+# Vòng 2
+
+- Commit được review: `de8df56` (diff `2fe64d6..de8df56`).
+
+**STATUS: APPROVED**
+
+## Lỗi và góp ý của vòng 1
+
+| Mục | Kết quả | Dẫn chứng |
+|---|---|---|
+| CẦN SỬA 1: mục trống khi hai tab cùng sửa | **Đã sửa đúng** | `createRepositories.ts:615`: kiểm trong transaction, trước mọi lệnh ghi, ném `PHOTOS_GONE`. Chạy lại đúng kịch bản cũ trong Chromium thật: tab B báo lỗi rõ, mục và ảnh Q không đổi, chiều cao đang nhập còn nguyên. Thêm ghi chú thì lưu được. Có contract × 2 implementation và test form. |
+| Góp ý 1: bị kéo về sau khi rời form | **Đã sửa** | Làm chậm lần lưu 1,5 giây rồi sang Thư viện hoặc bấm Back: không bị chuyển trang, vẫn có "Đã lưu nhật ký.", trang chi tiết tự hiện mục mới. "Huỷ" là nút vô hiệu lúc đang lưu, lưu lỗi thì thành link lại. |
+| Góp ý 2, 3, 4 | Giữ nguyên, không chặn | Theo G1 hoặc để T8. |
+
+## Tìm hồi quy
+
+- **StrictMode:** `mountedRef` được đặt lại `true` trong effect. Probe, `t7-form` và `t7-timeline` chạy trên bản dev có StrictMode (mobile-360): 21 pass, lưu xong vẫn chuyển trang đúng.
+- **`PHOTOS_GONE` không chặn nhầm:** chỉ ném khi có ảnh cần giữ đã mất và kết quả không có ghi chú lẫn ảnh. Ảnh thiếu bản ghi nhưng id còn trong mục vẫn lưu được.
+- **Probe:** console sạch ở mọi kịch bản. Probe chạy ở bản sao ngoài repo, đã xoá.
+
+## Lệnh đã chạy thật
+
+| Lệnh | Kết quả |
+|---|---|
+| `npm run lint`, `format:check`, `typecheck` | Pass |
+| `npm test` | Pass: 49 file, 998 test |
+| `npx playwright test t7- t5-detail` (3 viewport) | Pass: 99 passed, 0 failed |
+| `npm run build` (sau e2e) | Pass. index 173,01 kB, vendor 379,62 kB, không cảnh báo chunk, `dist/` không có hook e2e |
+
+Bộ e2e đầy đủ **không** chạy lại ở vòng này (lần đầy đủ gần nhất là vòng 1, trước phần sửa). QC chạy sau merge theo phân công của điều phối.
+
+## Tiêu chí nghiệm thu
+
+- AC-T7-1e: chuyển từ Fail một phần thành **Pass**. FR-6 đạt.
+- Các AC khác giữ kết quả vòng 1. AC-T7-12 dựa trên bộ đầy đủ ở vòng 1, unit test đầy đủ và `t5-detail` ở vòng 2, chờ QC xác nhận lại.
+- **AC-T7-5b: Chưa kiểm, chờ anh Dien.** Không chặn merge, phải điền trước khi phát hành v0.1.
+
+## Góp ý không chặn
+
+1. Lưu lỗi sau khi người dùng đã rời form thì không có thông báo nào, nội dung đang nhập mất im lặng (develop log đã ghi). Nên báo qua `NoticeBar`, có thể làm cùng T8.
