@@ -1,6 +1,7 @@
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { GuideStep } from '../components/library/GuideStep';
+import { JournalSection } from '../components/journal/JournalSection';
 import { DeletePlantDialog } from '../components/my-plants/DeletePlantDialog';
 import { EndPlantDialog } from '../components/my-plants/EndPlantDialog';
 import { PlantThumb } from '../components/my-plants/PlantThumb';
@@ -165,7 +166,6 @@ function PlantDetailView({ data, today }: PlantDetailViewProps) {
     null,
   );
   const reasonId = useId();
-  const journalNoteId = useId();
 
   const species: Plant | undefined = getPlant(plant.speciesSlug);
   const stages = species?.stages ?? [];
@@ -303,20 +303,16 @@ function PlantDetailView({ data, today }: PlantDetailViewProps) {
             <button
               type="button"
               className={SECONDARY_BUTTON}
-              disabled
-              aria-describedby={journalNoteId}
+              onClick={() => void navigate(`/my-plants/${plant.id}/journal/new`)}
             >
               Ghi nhật ký
             </button>
           </div>
-          <div className="mt-2 space-y-1 text-sm text-slate-600">
-            {refusalText && (
-              <p id={reasonId} data-transition-reason>
-                {refusalText}
-              </p>
-            )}
-            <p id={journalNoteId}>Tính năng nhật ký đang được xây dựng.</p>
-          </div>
+          {refusalText && (
+            <p id={reasonId} className="mt-2 text-sm text-slate-600" data-transition-reason>
+              {refusalText}
+            </p>
+          )}
 
           {stage && (
             <Section title="Hướng dẫn giai đoạn hiện tại" name="guide">
@@ -426,6 +422,8 @@ function PlantDetailView({ data, today }: PlantDetailViewProps) {
           </div>
         </>
       )}
+
+      <JournalSection plantId={plant.id} stages={stages} editable={active} />
 
       {transition && (
         <StageTransitionDialog

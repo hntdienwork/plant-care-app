@@ -9,6 +9,8 @@ interface DialogProps {
   children: ReactNode;
   /** `alertdialog` cho hộp thoại xác nhận thao tác nguy hiểm. */
   role?: 'dialog' | 'alertdialog';
+  /** `wide`: rộng theo khung nhìn (xem ảnh phóng to). */
+  size?: 'normal' | 'wide';
 }
 
 const FOCUSABLE =
@@ -18,7 +20,14 @@ const FOCUSABLE =
  * FR-43: hộp thoại modal dùng chung. role dialog/alertdialog, aria-modal, có tiêu đề; focus vào trong khi mở,
  * giữ focus trong hộp thoại (Tab), Esc đóng, trả focus về phần tử đã mở khi đóng.
  */
-export function Dialog({ title, onClose, busy = false, children, role = 'dialog' }: DialogProps) {
+export function Dialog({
+  title,
+  onClose,
+  busy = false,
+  children,
+  role = 'dialog',
+  size = 'normal',
+}: DialogProps) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
@@ -76,7 +85,10 @@ export function Dialog({ title, onClose, busy = false, children, role = 'dialog'
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-4 shadow-xl focus:outline-none"
+        className={[
+          'max-h-[calc(100dvh-1.5rem)] w-full overflow-y-auto rounded-2xl bg-white p-4 shadow-xl focus:outline-none',
+          size === 'wide' ? 'max-w-5xl' : 'max-w-md',
+        ].join(' ')}
       >
         <h2 id={titleId} className="text-lg font-bold break-words text-slate-900">
           {title}
