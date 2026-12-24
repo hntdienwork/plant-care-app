@@ -202,6 +202,36 @@ describe('routes', () => {
     expect(activeNavLabel()).toBe('Cây của tôi');
   });
 
+  // T7 (FR-2, AC-T7-4j): trang ghi và sửa nhật ký.
+  it('trang ghi và sửa nhật ký: h1, title, mục "Cây của tôi" active; mục của cây khác là 404', async () => {
+    const repos = await seenRepositories();
+    const plant = await repos.plants.create(PLANT_INPUT);
+    const other = await repos.plants.create({ ...PLANT_INPUT, name: 'Cây khác' });
+    const entry = await repos.journal.create({
+      plantId: plant.id,
+      date: '2026-12-01',
+      note: 'Ghi chú',
+      heightCm: null,
+      photoIds: [],
+      stageKey: null,
+    });
+    const missing = '3f1c2a4e-8b7d-4c1e-9a2b-0d4e5f6a7b8c';
+    for (const [path, title] of [
+      [`/my-plants/${plant.id}/journal/new`, 'Ghi nhật ký'],
+      [`/my-plants/${plant.id}/journal/${entry.id}/edit`, 'Sửa nhật ký'],
+      [`/my-plants/${missing}/journal/new`, 'Không tìm thấy trang'],
+      [`/my-plants/${plant.id}/journal/${missing}/edit`, 'Không tìm thấy trang'],
+      [`/my-plants/${other.id}/journal/${entry.id}/edit`, 'Không tìm thấy trang'],
+      [`/my-plants/${plant.id}/journal`, 'Không tìm thấy trang'],
+    ] as const) {
+      await renderAt(path, repos);
+      expect(heading().textContent).toBe(title);
+      await waitFor(() => expect(document.title).toBe(`${title} - ${APP_NAME}`));
+      expect(activeNavLabel()).toBe('Cây của tôi');
+      cleanup();
+    }
+  });
+
   it.each(['/khong-ton-tai', '/abc/xyz', '/today/abc', '/my-plants/a/b', '/my-plants/abc/edit'])(
     'URL %s hiện trang 404 của app, vẫn có bottom nav',
     async (path) => {
