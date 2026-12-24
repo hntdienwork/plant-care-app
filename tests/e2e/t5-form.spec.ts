@@ -112,7 +112,7 @@ test.describe('Form tạo cây (AC-T5-2)', () => {
     });
   }
 
-  test('AC-T5-2g: tạo cây ot mặc định -> trang chi tiết, đúng dữ liệu, 0 CareTask, Back không quay lại form', async ({
+  test('AC-T5-2g: tạo cây ot mặc định -> trang chi tiết, đúng dữ liệu, 1 CareTask, Back không quay lại form', async ({
     page,
   }) => {
     const problems = collectProblems(page);

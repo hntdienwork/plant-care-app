@@ -9,6 +9,7 @@ import {
   createInMemoryRepositories,
   DataError,
   RepositoriesProvider,
+  type CareTask,
   type DataRepositories,
   type NewCareTask,
   type NewUserPlant,
@@ -193,9 +194,15 @@ describe('AC-T6-6b: ghi chú tưới', () => {
 
 describe('thao tác và hoàn tác', () => {
   async function setup(titles = ['Việc 1', 'Việc 2', 'Việc 3']) {
-    const repos = createInMemoryRepositories();
+    // Date đứng yên và createMany dùng chung createdAt thì thứ tự theo id ngẫu nhiên. Tạo từng việc với
+    // createdAt tăng dần để thứ tự hiển thị luôn đúng theo `titles`.
+    let tick = 0;
+    const repos = createInMemoryRepositories({ now: () => new Date(Date.now() + tick++) });
     const plant = await repos.plants.create(plantInput());
-    const tasks = await repos.careTasks.createMany(titles.map((t) => userTask(plant.id, t)));
+    const tasks: CareTask[] = [];
+    for (const title of titles) {
+      tasks.push(await repos.careTasks.create(userTask(plant.id, title)));
+    }
     await renderToday(repos);
     return { repos, plant, tasks };
   }
@@ -217,6 +224,18 @@ describe('thao tác và hoàn tác', () => {
     expect(badge()).toBe('2');
     expect(screen.getAllByRole('button', { name: 'Hoàn tác' })).toHaveLength(1);
     expect(document.activeElement!.getAttribute('data-task-toggle')).toBe(tasks[2]!.id);
+  });
+
+  it('vùng thông báo role="status" có sẵn trước khi có thông báo và là cùng một phần tử', async () => {
+    await setup();
+    const region = screen.getByRole('status');
+    expect(region.textContent).toBe('');
+    await press(action('Việc 1', 'Xong'));
+    expect(screen.getByRole('status')).toBe(region);
+    expect(within(region).getByText('Đã xong: Việc 1')).toBeTruthy();
+    await press(within(region).getByRole('button', { name: 'Hoàn tác' }));
+    expect(screen.getByRole('status')).toBe(region);
+    expect(region.textContent).toBe('');
   });
 
   it('AC-T6-3e: lỗi lưu thì việc còn nguyên trong danh sách và có thông báo', async () => {

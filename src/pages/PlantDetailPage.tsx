@@ -11,7 +11,7 @@ import {
   PRIMARY_BUTTON,
   SECONDARY_BUTTON,
 } from '../components/my-plants/buttons';
-import type { Plant } from '../content/index.ts';
+import type { GrowthStage, Plant } from '../content/index.ts';
 import { getPlant } from '../content/library';
 import { useRepositories, type CareTask, type UserPlant } from '../data';
 import { groupTasks, isStageSlow } from '../domain/care-schedule';
@@ -139,7 +139,7 @@ function Note({ children }: { children: ReactNode }) {
   );
 }
 
-type OpenDialog = 'transition' | 'end' | 'delete' | null;
+type OpenDialog = 'end' | 'delete' | null;
 
 interface PlantDetailViewProps {
   data: DetailData;
@@ -160,6 +160,10 @@ function PlantDetailView({ data, today }: PlantDetailViewProps) {
   const location = useLocation();
   const created = (location.state as { created?: unknown } | null)?.created === true;
   const [dialog, setDialog] = useState<OpenDialog>(null);
+  // Giữ hai giai đoạn lúc mở hộp thoại: dữ liệu đọc lại không được đổi nội dung đang chờ xác nhận.
+  const [transition, setTransition] = useState<{ current: GrowthStage; next: GrowthStage } | null>(
+    null,
+  );
   const reasonId = useId();
   const journalNoteId = useId();
 
@@ -276,7 +280,9 @@ function PlantDetailView({ data, today }: PlantDetailViewProps) {
                 className={PRIMARY_BUTTON}
                 disabled={refusal !== null}
                 aria-describedby={refusalText ? reasonId : undefined}
-                onClick={() => setDialog('transition')}
+                onClick={() => {
+                  if (stage && nextStage) setTransition({ current: stage, next: nextStage });
+                }}
               >
                 Chuyển giai đoạn
               </button>
@@ -421,19 +427,23 @@ function PlantDetailView({ data, today }: PlantDetailViewProps) {
         </>
       )}
 
-      {dialog === 'transition' && stage && nextStage && (
+      {transition && (
         <StageTransitionDialog
-          current={stage}
-          next={nextStage}
-          onClose={() => setDialog(null)}
+          current={transition.current}
+          next={transition.next}
+          onClose={() => setTransition(null)}
           errorMessage={(e) => saveErrorMessage(e, SAVE_FALLBACK)}
           onConfirm={async () => {
-            await transitionStage(repos, plant.id, stages, today, {
-              expectedStageKey: stage.key,
-              ...(species ? { species } : {}),
-            });
-            await store.refresh();
-            setDialog(null);
+            try {
+              await transitionStage(repos, plant.id, stages, today, {
+                expectedStageKey: transition.current.key,
+                ...(species ? { species } : {}),
+              });
+            } finally {
+              // Bị từ chối thì trang đang hiện dữ liệu cũ (vd tab khác đã chuyển): cũng đọc lại.
+              await store.refresh();
+            }
+            setTransition(null);
           }}
         />
       )}
