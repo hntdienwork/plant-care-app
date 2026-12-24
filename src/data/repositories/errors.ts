@@ -4,6 +4,7 @@ export type DataErrorCode =
   | 'VALIDATION'
   | 'MISSING_REFERENCE'
   | 'REFERENCED'
+  | 'PLANT_NOT_ACTIVE'
   | 'QUOTA_EXCEEDED'
   | 'STORAGE_UNAVAILABLE'
   | 'SCHEMA_TOO_NEW'

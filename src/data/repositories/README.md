@@ -72,6 +72,16 @@ Tên trường khớp đúng mục 4.2 của phân tích T2 (không có bảng �
 - `careTasks.updatePending`: chỉ đổi việc còn `pending` lúc ghi. Dùng cho Xong/Bỏ qua/Dời để không ghi đè thay đổi ở tab khác.
 - `careTasks.restorePending`: hoàn tác, từ chối (trả `null`) khi cây đã thay đổi.
 
+## Nhật ký và ảnh (T7)
+
+UI ghi nhật ký qua dịch vụ `src/features/journal/`, dịch vụ chỉ dùng ba phương thức sau. Mỗi phương thức chạy trong **một transaction** và kiểm tra cây còn `active` trong chính transaction đó. Lỗi ở bất kỳ bước nào thì không có gì được ghi, nên không để lại ảnh mồ côi kể cả khi tab bị đóng giữa chừng.
+
+- `journal.createWithPhotos`: tạo mục cùng các ảnh mới, `photoIds` theo thứ tự `newPhotos`.
+- `journal.updateWithPhotos`: ảnh giữ lại (`keepPhotoIds`) đứng trước, ảnh mới đứng sau, ảnh bị bỏ mà không còn ai tham chiếu thì bị xoá.
+- `journal.deleteIfPlantActive`: xoá mục và ảnh chỉ mục đó dùng.
+
+Ảnh phải được giải mã và thu nhỏ xong **trước** khi gọi (transaction IndexedDB tự đóng khi chờ việc khác). Các giới hạn của form (2000 ký tự, 0-1000 cm, 5 ảnh, ngày) nằm ở `src/domain/journal-entry.ts`, tầng này chỉ kiểm cấu trúc.
+
 ## Mã lỗi (`DataError.code`)
 
 | code                  | Khi nào                                                                                             |
@@ -80,6 +90,7 @@ Tên trường khớp đúng mục 4.2 của phân tích T2 (không có bảng �
 | `VALIDATION`          | Dữ liệu sai cấu trúc, patch chứa `id`/`createdAt`/`updatedAt`/`plantId` hoặc key lạ                 |
 | `MISSING_REFERENCE`   | `plantId`, `coverPhotoId`, `photoIds` trỏ tới bản ghi không tồn tại                                 |
 | `REFERENCED`          | Xoá Photo đang được tham chiếu                                                                      |
+| `PLANT_NOT_ACTIVE`    | Ghi/sửa/xoá mục nhật ký (các phương thức T7) khi cây đã kết thúc                                    |
 | `QUOTA_EXCEEDED`      | Trình duyệt báo hết dung lượng                                                                      |
 | `STORAGE_UNAVAILABLE` | Không mở được IndexedDB (không có, bị chặn, lỗi khi mở, quá 10 giây), hoặc thao tác sau khi đã đóng |
 | `SCHEMA_TOO_NEW`      | DB trên máy có version cao hơn app                                                                  |
@@ -89,7 +100,7 @@ Tên trường khớp đúng mục 4.2 của phân tích T2 (không có bảng �
 
 - `plants.delete(id)` (R8), trong **một transaction**: xoá mọi CareTask, JournalEntry, StageHistory của cây, chính cây, và các Photo từng được cây (`coverPhotoId`) hoặc các mục nhật ký vừa xoá tham chiếu mà **sau khi xoá không còn** UserPlant/JournalEntry nào khác tham chiếu. Lỗi ở bất kỳ bước nào thì không xoá gì.
 - Photo mất tham chiếu cuối cùng do `plants.update` (đổi/bỏ `coverPhotoId`), `journal.update` (bỏ id khỏi `photoIds`), `journal.delete` bị xoá trong cùng transaction.
-- Photo vừa tạo mà chưa ai tham chiếu **không** bị xoá tự động (T7 tạo ảnh trước rồi mới lưu mục nhật ký).
+- Photo vừa tạo bằng `photos.create` mà chưa ai tham chiếu **không** bị xoá tự động. Ảnh nhật ký vì vậy không tạo bằng cách này, xem mục Nhật ký.
 - `photos.delete` ảnh còn được tham chiếu thì lỗi `REFERENCED`. Ảnh bất biến: không có `update`, đổi ảnh = tạo ảnh mới.
 
 ## schemaVersion và migration

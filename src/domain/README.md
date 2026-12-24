@@ -42,3 +42,8 @@ Chỉ tính thay đổi cần ghi. Dịch vụ `src/features/schedule/` đọc d
 - `supersededTasks`: các lần quá hạn cũ của cùng mẫu mà app tự bỏ qua (R5).
 - `groupTasks`, `dueCount`: ba nhóm của trang Hôm nay và số trên badge (R10), đã áp R5.
 - `isStageSlow`: hôm nay > ngày vào + `maxDays` + 7, không áp cho giai đoạn cuối (R4).
+
+## `journal-entry.ts` - nhật ký (T7)
+
+- `validateNote`, `validateHeight`, `validateJournalDate`, `hasJournalContent`: quy tắc của form ghi/sửa.
+- `stageKeyOnDate`: giai đoạn của cây vào ngày của mục. Không dựa vào `exitedOn` nên chịu được hai dòng StageHistory trùng đang mở.
