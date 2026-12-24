@@ -181,15 +181,16 @@ test.describe('Trang chi tiết (AC-T5-5)', () => {
     }
   });
 
-  test('AC-T5-5e: "Ghi nhật ký" vô hiệu, có chữ giải thích, bấm không đổi trang, không ghi dữ liệu', async ({
+  // T7: nút đã hoạt động. Vẫn giữ ý "chưa Lưu thì không ghi dữ liệu".
+  test('AC-T5-5e: "Ghi nhật ký" bấm được, mở trang ghi, chưa Lưu thì không ghi dữ liệu', async ({
     page,
   }) => {
     const id = await createViaForm(page, 'hung-que');
     const button = page.getByRole('button', { name: 'Ghi nhật ký' });
-    await expect(button).toBeDisabled();
-    await expect(page.getByText('Tính năng nhật ký đang được xây dựng.')).toBeVisible();
-    await button.click({ force: true });
-    await expect(page).toHaveURL(new RegExp(`/my-plants/${id}$`));
+    await expect(button).toBeEnabled();
+    await expect(page.getByText('Tính năng nhật ký đang được xây dựng.')).toHaveCount(0);
+    await button.click();
+    await expect(page).toHaveURL(new RegExp(`/my-plants/${id}/journal/new$`));
     const journal = await page.evaluate(
       (id) => (window as E2eWindow).__PLANT_CARE_E2E__!.journal.listByPlant(id),
       id,

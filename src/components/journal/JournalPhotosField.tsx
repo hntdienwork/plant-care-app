@@ -32,13 +32,13 @@ interface PickResult {
 
 const PICKER = [
   SECONDARY_BUTTON,
-  'relative overflow-hidden',
+  'relative',
   'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-green-800',
   'has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60',
 ].join(' ');
-/** Ô chọn file phủ kín nút (trong suốt), nên vùng chạm và focus là của chính ô đó. */
+/** Ô chọn file phủ kín nút kể cả viền (trong suốt), nên vùng chạm và focus là của chính ô đó. */
 const PICKER_INPUT =
-  'absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed';
+  'absolute -inset-px h-[calc(100%+2px)] w-[calc(100%+2px)] cursor-pointer opacity-0 disabled:cursor-not-allowed';
 
 /** FR-9, FR-10, FR-14: chọn/chụp tối đa 5 ảnh, báo lỗi từng file, xem trước và bỏ ảnh. */
 export function JournalPhotosField({

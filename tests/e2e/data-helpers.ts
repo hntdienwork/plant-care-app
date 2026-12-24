@@ -22,7 +22,11 @@ interface E2eRepositories {
     listByPlant(id: string): Promise<Rec[]>;
     listByDueDate(query: object): Promise<Rec[]>;
   };
-  journal: { create(input: object): Promise<Rec>; listByPlant(id: string): Promise<Rec[]> };
+  journal: {
+    create(input: object): Promise<Rec>;
+    listByPlant(id: string): Promise<Rec[]>;
+    getById(id: string): Promise<Rec | null>;
+  };
   photos: {
     create(input: object): Promise<PhotoRec>;
     getMany(ids: string[]): Promise<PhotoRec[]>;
