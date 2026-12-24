@@ -2,7 +2,7 @@
 
 Ứng dụng web (SPA) hướng dẫn trồng rau, gia vị ở ban công cho người mới. Giao diện tiếng Việt, ưu tiên điện thoại, dữ liệu lưu trên trình duyệt (không cần tài khoản).
 
-> Trạng thái hiện tại (T2): có khung app (routing, bottom nav, các trang giữ chỗ, trang 404) và tầng dữ liệu lưu trên trình duyệt (IndexedDB). Các tính năng thật sẽ được thêm ở các task sau.
+> Trạng thái hiện tại (T6): có thư viện cây, cây của tôi, lịch việc và trang Hôm nay (dữ liệu lưu trên trình duyệt). Nhật ký, sao lưu và chẩn đoán sẽ được thêm ở các task sau.
 
 **URL staging:** _(chưa có - sẽ cập nhật sau khi kết nối Vercel)_
 
@@ -90,7 +90,8 @@ src/
   data/                  tầng dữ liệu người dùng. UI chỉ import từ entry công khai src/data (index.ts)
     repositories/        interface repository, implementation IndexedDB (Dexie) và in-memory. Xem README trong thư mục
   content/               nội dung tĩnh: schema (Zod), whitelist nguồn, validate, dữ liệu data/ (T3b thêm cây), accessor library.ts (T4). Xem README trong thư mục
-  domain/                logic nghiệp vụ thuần. Hiện có measure.ts (R11: khoảng/mâu thuẫn -> tần suất, thời lượng)
+  domain/                logic nghiệp vụ thuần: số liệu (R11), ngày, tiến trình cây, engine lịch việc (care-schedule.ts)
+  features/              dịch vụ dùng repository: my-plants/ (cây của tôi), schedule/ (đồng bộ lịch, trạng thái Hôm nay, hoàn tác)
 tools/
   content/               mã chỉ chạy ở Node: đọc nội dung từ đĩa, Vite plugin validate-content, test dữ liệu thật
 tests/

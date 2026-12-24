@@ -1,4 +1,6 @@
 import { NavLink } from 'react-router';
+import { dueCount } from '../domain/care-schedule';
+import { useSchedule } from '../features/schedule/schedule-context';
 import { NAV_ITEMS } from './nav-items';
 
 /**
@@ -6,6 +8,8 @@ import { NAV_ITEMS } from './nav-items';
  * kể cả khi đang ở trang con (vd /library/rau-den làm "Thư viện" active).
  */
 export function BottomNav() {
+  const { state } = useSchedule();
+  const due = dueCount(state.tasks, state.today);
   return (
     <nav
       aria-label="Điều hướng chính"
@@ -13,7 +17,7 @@ export function BottomNav() {
     >
       <ul className="mx-auto flex h-(--bottom-nav-height) max-w-xl items-stretch">
         {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
-          <li key={to} className="flex min-w-0 flex-1">
+          <li key={to} className="relative flex min-w-0 flex-1">
             <NavLink
               to={to}
               className={({ isActive }) =>
@@ -30,13 +34,27 @@ export function BottomNav() {
                 <>
                   <span
                     className={[
-                      'flex h-7 w-12 items-center justify-center rounded-full',
+                      'relative flex h-7 w-12 items-center justify-center rounded-full',
                       isActive ? 'bg-green-100' : '',
                     ].join(' ')}
                   >
                     <Icon width={22} height={22} strokeWidth={isActive ? 2.5 : 2} />
+                    {to === '/today' && due > 0 && (
+                      <span
+                        aria-hidden="true"
+                        data-badge
+                        className="absolute -top-0.5 right-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-700 px-1 text-xs font-bold text-white"
+                      >
+                        {due > 99 ? '99+' : due}
+                      </span>
+                    )}
                   </span>
                   <span data-nav-label>{label}</span>
+                  {to === '/today' && due > 0 && (
+                    <span className="sr-only" data-badge-text>
+                      {due} việc cần làm
+                    </span>
+                  )}
                 </>
               )}
             </NavLink>

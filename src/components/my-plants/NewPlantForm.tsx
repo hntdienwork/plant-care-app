@@ -11,6 +11,7 @@ import {
   type FieldResult,
 } from '../../domain/plant-form';
 import { createPlant, saveErrorMessage } from '../../features/my-plants/plant-service';
+import { useOptionalScheduleStore } from '../../features/schedule/schedule-context';
 import { processImageFile, type ProcessedImage } from '../../lib/image-resize';
 import { todayLocalDate } from '../../lib/today';
 import { PlantIllustration } from '../library/PlantIllustration';
@@ -47,6 +48,7 @@ export function NewPlantForm({
 }: NewPlantFormProps) {
   const repos = useRepositories();
   const navigate = useNavigate();
+  const scheduleStore = useOptionalScheduleStore();
   const [today] = useState(() => todayProp ?? todayLocalDate());
   const ids = {
     name: useId(),
@@ -140,16 +142,21 @@ export function NewPlantForm({
     setSaving(true);
     setSaveError(null);
     try {
-      const created = await createPlant(repos, {
-        speciesSlug: plant.slug,
-        name: nameResult.value,
-        startDate: dateResult.value,
-        plantingMethod: method.key,
-        location: locationResult.value,
-        currentStageKey: stageKey,
-        stageEnteredOn: enteredOn,
-        photo,
-      });
+      const created = await createPlant(
+        repos,
+        {
+          speciesSlug: plant.slug,
+          name: nameResult.value,
+          startDate: dateResult.value,
+          plantingMethod: method.key,
+          location: locationResult.value,
+          currentStageKey: stageKey,
+          stageEnteredOn: enteredOn,
+          photo,
+        },
+        scheduleStore ? { species: plant, today: todayProp ?? todayLocalDate() } : undefined,
+      );
+      void scheduleStore?.refresh();
       void navigate(`/my-plants/${created.id}`, { replace: true, state: { created: true } });
     } catch (error) {
       savingRef.current = false;

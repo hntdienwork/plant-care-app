@@ -12,6 +12,16 @@ export default defineConfig({
   // Đường dẫn tuyệt đối từ gốc để URL sâu (vd /library/rau-den) vẫn tải được JS/CSS.
   base: '/',
   plugins: [react(), tailwindcss(), validateContentPlugin()],
+  build: {
+    rolldownOptions: {
+      output: {
+        // Q23 (T6): thư viện dùng chung thành chunk riêng, tải cùng lúc với mã app (không tải lười).
+        codeSplitting: {
+          groups: [{ name: 'vendor', test: /[\\/]node_modules[\\/]/ }],
+        },
+      },
+    },
+  },
   define: {
     __E2E_HOOKS__: JSON.stringify(e2eHooks),
   },
