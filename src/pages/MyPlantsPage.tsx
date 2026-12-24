@@ -4,7 +4,7 @@ import { MyPlantCard } from '../components/my-plants/MyPlantCard';
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '../components/my-plants/buttons';
 import { getPlant } from '../content/library';
 import { useRepositories, type UserPlant } from '../data';
-import { todayLocalDate } from '../lib/today';
+import { useSchedule } from '../features/schedule/schedule-context';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 
 type Tab = 'active' | 'history';
@@ -49,7 +49,7 @@ export function MyPlantsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
   const flash = (location.state as { flash?: unknown } | null)?.flash;
-  const [today] = useState(() => todayLocalDate());
+  const { today, version } = useSchedule().state;
   const [state, setState] = useState<LoadState>({ kind: 'loading' });
   const tab = tabFromParam(searchParams.get('tab'));
   const baseId = useId();
@@ -74,7 +74,8 @@ export function MyPlantsPage() {
     return () => {
       cancelled = true;
     };
-  }, [repos]);
+    // `version`: đọc lại khi quay lại app hoặc lịch thay đổi (FR-17).
+  }, [repos, version]);
 
   function selectTab(next: Tab, focus = false) {
     setSearchParams(next === 'history' ? { tab: 'lich-su' } : {}, { replace: true });

@@ -48,6 +48,7 @@ type Check = (value: unknown) => boolean;
 
 const isString: Check = (v) => typeof v === 'string';
 const isNonEmptyString: Check = (v) => typeof v === 'string' && v.length > 0;
+const isBoolean: Check = (v) => typeof v === 'boolean';
 const isBlob: Check = (v) => typeof Blob !== 'undefined' && v instanceof Blob;
 const isPositiveInt: Check = (v) => Number.isInteger(v) && (v as number) > 0;
 const isNonNegativeInt: Check = (v) => Number.isInteger(v) && (v as number) >= 0;
@@ -135,13 +136,19 @@ export const CARE_TASK_SPEC: EntitySpec<CareTask> = {
     status: oneOf(CARE_TASK_STATUSES),
     completedAt: nullable(isIsoDateTime),
     origin: oneOf(CARE_TASK_ORIGINS),
+    occurrenceDate: nullable(isLocalDate),
+    autoSkipped: isBoolean,
   },
-  fixedOnUpdate: ['plantId'],
+  fixedOnUpdate: ['plantId', 'occurrenceDate'],
   cross: (r) => {
     const handled = r.status === 'done' || r.status === 'skipped';
-    return handled !== (r.completedAt !== null)
-      ? 'completedAt must be set exactly when status is "done" or "skipped"'
-      : null;
+    if (handled !== (r.completedAt !== null)) {
+      return 'completedAt must be set exactly when status is "done" or "skipped"';
+    }
+    if (r.autoSkipped && r.status !== 'skipped') {
+      return 'autoSkipped can only be true when status is "skipped"';
+    }
+    return null;
   },
 };
 

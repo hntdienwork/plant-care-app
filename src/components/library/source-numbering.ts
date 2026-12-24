@@ -7,6 +7,8 @@ export interface SourceNumbering {
   readonly ordered: readonly Source[];
   /** Số thứ tự (1..N) và Source theo id. */
   readonly byId: ReadonlyMap<string, { readonly n: number; readonly source: Source }>;
+  /** Trang có mục "Nguồn tham khảo" (vd "/library/<slug>"). Bỏ trống khi dấu [n] nằm ngay trên trang đó. */
+  readonly basePath?: string;
 }
 
 export const EMPTY_NUMBERING: SourceNumbering = { ordered: [], byId: new Map() };

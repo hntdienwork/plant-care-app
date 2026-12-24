@@ -19,7 +19,7 @@ export const routes: RouteObject[] = [
     path: '/',
     element: <AppLayout />,
     children: [
-      // T6 sẽ đổi logic chọn trang mặc định.
+      // T6 (Q14): luôn mở trang Hôm nay, kể cả khi chưa có cây (trang có link tới thư viện).
       { index: true, element: <Navigate to="/today" replace /> },
       { path: 'today', element: <TodayPage /> },
       { path: 'my-plants', element: <MyPlantsPage /> },

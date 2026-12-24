@@ -3,6 +3,7 @@ import { DataError, type DataErrorCode } from '../errors';
 import { CURRENT_SCHEMA_VERSION } from '../schema';
 import type {
   CareTaskStatus,
+  GeneratedCareTask,
   DataRepositories,
   NewCareTask,
   NewJournalEntry,
@@ -68,6 +69,22 @@ export function newTask(plantId: Uuid, overrides: Partial<NewCareTask> = {}): Ne
     status: 'pending',
     completedAt: null,
     origin: 'auto',
+    occurrenceDate: null,
+    autoSkipped: false,
+    ...overrides,
+  };
+}
+
+/** Việc do engine lịch sinh (T6): mặc định là việc lặp, khoá theo ngày gốc. */
+export function newGenerated(overrides: Partial<GeneratedCareTask> = {}): GeneratedCareTask {
+  const date = overrides.occurrenceDate ?? '2026-12-10';
+  return {
+    templateId: 'mau-lap',
+    type: 'other',
+    title: 'Việc mẫu',
+    dueDate: date,
+    occurrenceDate: date,
+    uniqueBy: 'occurrence',
     ...overrides,
   };
 }
@@ -180,7 +197,7 @@ export function runRepositoryContract(name: string, factory: RepositoryFactory):
 
     it(`${name}: getSchemaVersion() trả CURRENT_SCHEMA_VERSION`, async () => {
       const repos = await setup();
-      expect(CURRENT_SCHEMA_VERSION).toBe(1);
+      expect(CURRENT_SCHEMA_VERSION).toBe(2);
       expect(await repos.getSchemaVersion()).toBe(CURRENT_SCHEMA_VERSION);
     });
 
@@ -446,6 +463,199 @@ export function runRepositoryContract(name: string, factory: RepositoryFactory):
       ]);
       expect(await repos.careTasks.getById(a!.id)).toEqual(updated[1]);
       expect(await repos.careTasks.getById(b!.id)).toEqual(updated[0]);
+    });
+  });
+
+  describe(`${name}: lịch việc (T6, AC-T6-9a/9b)`, () => {
+    const STAGE = 'nay-mam';
+    const HANDLED_AT = '2026-12-10T08:00:00.000Z';
+    const batch = () => [
+      newGenerated({ occurrenceDate: '2026-12-10' }),
+      newGenerated({ occurrenceDate: '2026-12-12' }),
+      newGenerated({ templateId: 'mot-lan', uniqueBy: 'template', occurrenceDate: '2026-12-11' }),
+    ];
+
+    it(`${name}: create bỏ trống occurrenceDate/autoSkipped thì mặc định null/false`, async () => {
+      const repos = await setup();
+      const plant = await withPlant(repos);
+      const input = newTask(plant.id);
+      delete input.occurrenceDate;
+      delete input.autoSkipped;
+      const task = await repos.careTasks.create(input);
+      expect(task).toMatchObject({ occurrenceDate: null, autoSkipped: false });
+    });
+
+    it(`${name}: autoSkipped = true chỉ hợp lệ với status 'skipped'; occurrenceDate không cập nhật được`, async () => {
+      const repos = await setup();
+      const plant = await withPlant(repos);
+      for (const status of ['pending', 'done', 'cancelled'] as const) {
+        const completedAt = status === 'done' ? HANDLED_AT : null;
+        await expectDataError(
+          repos.careTasks.create(newTask(plant.id, { status, completedAt, autoSkipped: true })),
+          'VALIDATION',
+        );
+      }
+      const task = await repos.careTasks.create(
+        newTask(plant.id, { status: 'skipped', completedAt: HANDLED_AT, autoSkipped: true }),
+      );
+      expect(task.autoSkipped).toBe(true);
+      await expectDataError(repos.careTasks.update(task.id, { status: 'done' }), 'VALIDATION');
+      await expectDataError(
+        repos.careTasks.update(task.id, { occurrenceDate: '2026-12-01' } as never),
+        'VALIDATION',
+      );
+    });
+
+    it(`${name}: applyGenerated gọi song song cùng đầu vào chỉ có 1 bộ việc`, async () => {
+      const repos = await setup();
+      const plant = await withPlant(repos);
+      const input = { plantId: plant.id, stageKey: STAGE, tasks: batch() };
+      const results = await Promise.all([
+        repos.careTasks.applyGenerated(input),
+        repos.careTasks.applyGenerated(input),
+      ]);
+      expect(results.map((r) => r.applied)).toEqual([true, true]);
+      expect(results.reduce((n, r) => n + r.created.length, 0)).toBe(3);
+      const tasks = await repos.careTasks.listByPlant(plant.id);
+      expect(tasks.map((t) => [t.templateId, t.occurrenceDate, t.dueDate])).toEqual([
+        ['mau-lap', '2026-12-10', '2026-12-10'],
+        ['mot-lan', '2026-12-11', '2026-12-11'],
+        ['mau-lap', '2026-12-12', '2026-12-12'],
+      ]);
+      for (const t of tasks) {
+        expect(t).toMatchObject({ status: 'pending', origin: 'auto', stageKey: STAGE });
+      }
+    });
+
+    it(`${name}: applyGenerated không sinh lại việc đã xong/bỏ qua/huỷ/dời, lần 2 không ghi gì`, async () => {
+      const repos = await setup();
+      const plant = await withPlant(repos);
+      const dates = ['2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13'];
+      const tasks = [
+        ...dates.map((occurrenceDate) => newGenerated({ occurrenceDate })),
+        // Khoá theo mẫu: ngày gốc khác vẫn là trùng.
+        newGenerated({ templateId: 'mot-lan', uniqueBy: 'template' }),
+      ];
+      const input = { plantId: plant.id, stageKey: STAGE, tasks };
+      const { created } = await repos.careTasks.applyGenerated(input);
+      await repos.careTasks.updateMany([
+        { id: created[0]!.id, patch: { status: 'done', completedAt: HANDLED_AT } },
+        { id: created[1]!.id, patch: { status: 'skipped', completedAt: HANDLED_AT } },
+        { id: created[2]!.id, patch: { status: 'cancelled' } },
+        { id: created[3]!.id, patch: { dueDate: '2026-12-20' } },
+      ]);
+      const before = await repos.careTasks.listByPlant(plant.id);
+      tasks[4] = { ...tasks[4]!, occurrenceDate: '2026-12-30', dueDate: '2026-12-30' };
+      expect(await repos.careTasks.applyGenerated(input)).toEqual({
+        applied: true,
+        created: [],
+        cancelled: [],
+      });
+      expect(await repos.careTasks.listByPlant(plant.id)).toEqual(before);
+    });
+
+    it(`${name}: applyGenerated không tính việc người dùng và bản ghi cũ (occurrenceDate null) vào khoá`, async () => {
+      const repos = await setup();
+      const plant = await withPlant(repos);
+      await repos.careTasks.create(newTask(plant.id, { templateId: 'mau-lap' }));
+      const { created } = await repos.careTasks.applyGenerated({
+        plantId: plant.id,
+        stageKey: STAGE,
+        tasks: [newGenerated()],
+      });
+      expect(created).toHaveLength(1);
+    });
+
+    it(`${name}: applyGenerated không ghi khi cây đã kết thúc, sang giai đoạn khác hoặc không tồn tại`, async () => {
+      const repos = await setup();
+      const ended = await withPlant(repos, { status: 'dead', endedOn: '2026-12-05' });
+      const moved = await withPlant(repos, { currentStageKey: 'cay-con' });
+      for (const plantId of [ended.id, moved.id, MISSING_ID]) {
+        expect(
+          await repos.careTasks.applyGenerated({ plantId, stageKey: STAGE, tasks: batch() }),
+        ).toEqual({ applied: false, created: [], cancelled: [] });
+      }
+      expect(await repos.careTasks.listByDueDate({})).toEqual([]);
+    });
+
+    it(`${name}: applyGenerated huỷ việc engine pending của giai đoạn khác, giữ việc khác`, async () => {
+      const repos = await setup();
+      const plant = await withPlant(repos);
+      const { created } = await repos.careTasks.applyGenerated({
+        plantId: plant.id,
+        stageKey: STAGE,
+        tasks: batch(),
+      });
+      await repos.careTasks.update(created[0]!.id, { status: 'done', completedAt: HANDLED_AT });
+      const legacy = await repos.careTasks.create(newTask(plant.id));
+      const user = await repos.careTasks.create(
+        newTask(plant.id, { origin: 'user', templateId: null, stageKey: null }),
+      );
+      await repos.plants.update(plant.id, { currentStageKey: 'cay-con' });
+      const result = await repos.careTasks.applyGenerated({
+        plantId: plant.id,
+        stageKey: 'cay-con',
+        tasks: [],
+      });
+      expect(result.cancelled.map((t) => t.id).sort()).toEqual(
+        [created[1]!.id, created[2]!.id].sort(),
+      );
+      expect((await repos.careTasks.getById(created[1]!.id))!.status).toBe('cancelled');
+      expect((await repos.careTasks.getById(created[0]!.id))!.status).toBe('done');
+      expect(await repos.careTasks.getById(legacy.id)).toEqual(legacy);
+      expect(await repos.careTasks.getById(user.id)).toEqual(user);
+    });
+
+    it(`${name}: updatePending chỉ đổi việc còn pending và đúng hạn mong đợi`, async () => {
+      const repos = await setup();
+      const plant = await withPlant(repos);
+      const [open, done, moved] = await repos.careTasks.createMany([
+        newTask(plant.id),
+        newTask(plant.id, { status: 'done', completedAt: HANDLED_AT }),
+        newTask(plant.id, { dueDate: '2026-12-15' }),
+      ]);
+      const patch = { status: 'skipped', completedAt: HANDLED_AT } as const;
+      const changed = await repos.careTasks.updatePending([
+        { id: done!.id, patch },
+        { id: moved!.id, patch, expectedDueDate: '2026-12-10' },
+        { id: MISSING_ID, patch },
+        { id: open!.id, patch, expectedDueDate: '2026-12-10' },
+      ]);
+      expect(changed.map((t) => [t.id, t.status])).toEqual([[open!.id, 'skipped']]);
+      expect(await repos.careTasks.getById(done!.id)).toEqual(done);
+      expect(await repos.careTasks.getById(moved!.id)).toEqual(moved);
+    });
+
+    it(`${name}: restorePending trả việc về pending; từ chối khi cây đã kết thúc/xoá/chuyển giai đoạn`, async () => {
+      const repos = await setup();
+      const plant = await withPlant(repos);
+      const handled = { status: 'done', completedAt: HANDLED_AT } as const;
+      const [staged, free, cancelled] = await repos.careTasks.createMany([
+        newTask(plant.id, handled),
+        newTask(plant.id, { ...handled, stageKey: null, origin: 'user', templateId: null }),
+        newTask(plant.id, { status: 'cancelled' }),
+      ]);
+      const restored = await repos.careTasks.restorePending(staged!.id);
+      expect(restored).toEqual({
+        ...staged,
+        status: 'pending',
+        completedAt: null,
+        updatedAt: restored!.updatedAt,
+      });
+      expect(await repos.careTasks.restorePending(staged!.id)).toEqual(restored);
+      expect(await repos.careTasks.restorePending(cancelled!.id)).toBeNull();
+      expect(await repos.careTasks.restorePending(MISSING_ID)).toBeNull();
+
+      const again = await repos.careTasks.update(staged!.id, handled);
+      await repos.plants.update(plant.id, { currentStageKey: 'cay-con' });
+      expect(await repos.careTasks.restorePending(staged!.id)).toBeNull();
+      expect(await repos.careTasks.getById(staged!.id)).toEqual(again);
+      expect((await repos.careTasks.restorePending(free!.id))!.status).toBe('pending');
+
+      const freeDone = await repos.careTasks.update(free!.id, handled);
+      await repos.plants.update(plant.id, { status: 'dead', endedOn: '2026-12-12' });
+      expect(await repos.careTasks.restorePending(free!.id)).toBeNull();
+      expect(await repos.careTasks.getById(free!.id)).toEqual(freeDone);
     });
   });
 

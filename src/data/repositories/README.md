@@ -53,7 +53,7 @@ Mọi bản ghi có `id` (UUID v4 chữ thường), `createdAt`, `updatedAt` (ch
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `UserPlant`    | `speciesSlug`, `name`, `startDate`, `plantingMethod`, `location`, `coverPhotoId`, `currentStageKey`, `stageEnteredOn`, `status`, `endReason`, `endedOn` |
 | `StageHistory` | `plantId`, `stageKey`, `enteredOn`, `exitedOn`                                                                                                          |
-| `CareTask`     | `plantId`, `templateId`, `stageKey`, `type`, `title`, `dueDate`, `status`, `completedAt`, `origin`                                                      |
+| `CareTask`     | `plantId`, `templateId`, `stageKey`, `type`, `title`, `dueDate`, `status`, `completedAt`, `origin`, `occurrenceDate`, `autoSkipped`                     |
 | `JournalEntry` | `plantId`, `date`, `note`, `heightCm`, `photoIds`, `stageKey`                                                                                           |
 | `Photo`        | `blob`, `thumbnail`, `mimeType`, `width`, `height`, `sizeBytes` (repository tự tính)                                                                    |
 | `Settings`     | `welcomeSeenAt`, `lastBackupAt`                                                                                                                         |
@@ -64,6 +64,13 @@ Tên trường khớp đúng mục 4.2 của phân tích T2 (không có bảng �
 - `stageHistory.listByPlant`: `enteredOn` tăng dần, rồi `createdAt`, rồi `id`.
 - Mọi danh sách `CareTask`: `dueDate` tăng dần, rồi `createdAt`, rồi `id`.
 - `journal.listByPlant`: `date` giảm dần, rồi `createdAt` giảm dần, rồi `id` tăng dần.
+
+## Lịch việc (T6)
+
+- `occurrenceDate`: ngày gốc theo lịch, không đổi khi dời hạn (không cập nhật được qua `update`). `autoSkipped`: app tự bỏ qua theo R5.
+- `careTasks.applyGenerated`: nơi **duy nhất** ghi việc do engine lịch sinh. Kiểm tra khoá chống trùng, cây còn trồng và đúng giai đoạn trong cùng transaction với thao tác ghi, nên chạy song song (nhiều tab) vẫn không trùng.
+- `careTasks.updatePending`: chỉ đổi việc còn `pending` lúc ghi. Dùng cho Xong/Bỏ qua/Dời để không ghi đè thay đổi ở tab khác.
+- `careTasks.restorePending`: hoàn tác, từ chối (trả `null`) khi cây đã thay đổi.
 
 ## Mã lỗi (`DataError.code`)
 
@@ -87,7 +94,7 @@ Tên trường khớp đúng mục 4.2 của phân tích T2 (không có bảng �
 
 ## schemaVersion và migration
 
-- `CURRENT_SCHEMA_VERSION` (`schema.ts`) là **một con số duy nhất** cho: version của DB, `Meta.schemaVersion` (đọc bằng `getSchemaVersion()`), và `schemaVersion` của file sao lưu (T8). Bắt đầu bằng 1 ở T2.
+- `CURRENT_SCHEMA_VERSION` (`schema.ts`) là **một con số duy nhất** cho: version của DB, `Meta.schemaVersion` (đọc bằng `getSchemaVersion()`), và `schemaVersion` của file sao lưu (T8). Bắt đầu bằng 1 ở T2, là 2 từ T6 (CareTask thêm `occurrenceDate`, `autoSkipped`).
 - **Quy tắc tăng version:** MỌI thay đổi với dữ liệu đã lưu (thêm/bớt/đổi tên/đổi kiểu/đổi nghĩa trường, thêm/bớt bảng hoặc index) phải tăng `CURRENT_SCHEMA_VERSION` **đúng 1** và **thêm** một bước vào cuối `MIGRATIONS`. Không có ngoại lệ "chỉ thêm trường tuỳ chọn".
 - **Danh sách chỉ-thêm:** mỗi bước gồm `version` đích, `stores` (khai báo bảng/index ở version đó, cú pháp Dexie, chỉ cần ghi bảng thay đổi) và `transforms` (hàm biến đổi bản ghi từ version trước, theo bảng). Hàm biến đổi là **hàm thuần trên object bản ghi** để T8 dùng lại (`migrateRecord`) khi nhập file sao lưu cũ. Đã phát hành thì **không sửa, không xoá** bước cũ.
 - Khi thêm trường cho entity: cập nhật kiểu ở `types.ts`, quy tắc kiểm tra ở `validation.ts`, thêm bước migration điền giá trị mặc định cho bản ghi cũ, và thêm ca vào contract test.

@@ -11,6 +11,7 @@ import {
   createViaForm,
   expectNoHorizontalScroll,
   h1,
+  minDays,
   readPlant,
   stage,
   vnDate,
@@ -89,17 +90,25 @@ test.describe('Trang chi tiết (AC-T5-5)', () => {
     );
     await expect(page.getByText(/Dự kiến chuyển giai đoạn/)).toHaveCount(0);
     await expect(progress(page).locator('[data-last-stage]')).toHaveText('Đây là giai đoạn cuối.');
+    // T6: giai đoạn cuối không có việc kiểm tra nên "Việc sắp tới" vẫn rỗng.
+    await expect(page.locator('[data-section="upcoming"]')).toContainText(
+      'Chưa có việc nào được lên lịch cho cây này.',
+    );
     const button = page.getByRole('button', { name: 'Chuyển giai đoạn' });
     await expect(button).toBeDisabled();
     await expect(page.locator('[data-transition-reason]')).toHaveText('Đây là giai đoạn cuối.');
   });
 
-  test('AC-T5-5d: việc sắp tới rỗng, ghi chú tưới; seed 7 việc -> đúng 5 việc pending từ hôm nay', async ({
+  test('AC-T5-5d: việc sắp tới chỉ có việc kiểm tra giai đoạn (T6), ghi chú tưới; seed 7 việc -> đúng 5 việc pending từ hôm nay', async ({
     page,
   }) => {
     const id = await createViaForm(page, 'ot');
     const upcoming = page.locator('[data-section="upcoming"]');
-    await expect(upcoming).toContainText('Chưa có việc nào được lên lịch cho cây này.');
+    // T6: cây mới có việc kiểm tra chuyển giai đoạn, hạn tính từ dữ liệu.
+    await expect(upcoming.locator('[data-upcoming-tasks] > li')).toHaveCount(1);
+    await expect(upcoming.locator('[data-due]')).toHaveText(
+      vnDate(addDays(await browserToday(page), minDays(stage('ot', 'gieo-uom')))),
+    );
     const water = page.locator('[data-section="water"]');
     expect(readPlant('ot').water.frequency).toBeUndefined();
     await expect(water.locator('[data-note]')).toHaveText(

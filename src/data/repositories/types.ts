@@ -62,6 +62,13 @@ export interface CareTask extends BaseRecord {
   /** Khác null khi và chỉ khi status là 'done' hoặc 'skipped'. */
   completedAt: IsoDateTime | null;
   origin: CareTaskOrigin;
+  /**
+   * Ngày gốc theo lịch của lần việc (T6), đặt lúc tạo và không đổi khi dời hạn.
+   * Khác null với việc do engine lịch sinh. null với việc người dùng thêm và bản ghi trước version 2.
+   */
+  occurrenceDate: LocalDate | null;
+  /** true khi app tự bỏ qua lần quá hạn cũ (R5). Chỉ true khi status là 'skipped'. */
+  autoSkipped: boolean;
 }
 
 export interface JournalEntry extends BaseRecord {
@@ -100,8 +107,46 @@ export type UserPlantPatch = Partial<NewUserPlant>;
 export type NewStageHistory = Omit<StageHistory, Immutable>;
 export type StageHistoryPatch = Partial<Omit<NewStageHistory, 'plantId'>>;
 
-export type NewCareTask = Omit<CareTask, Immutable>;
-export type CareTaskPatch = Partial<Omit<NewCareTask, 'plantId'>>;
+/** `occurrenceDate` và `autoSkipped` bỏ trống thì là null và false. */
+export type NewCareTask = Omit<CareTask, Immutable | 'occurrenceDate' | 'autoSkipped'> &
+  Partial<Pick<CareTask, 'occurrenceDate' | 'autoSkipped'>>;
+export type CareTaskPatch = Partial<Omit<CareTask, Immutable | 'plantId' | 'occurrenceDate'>>;
+
+/** Một việc do engine lịch sinh. Repository tự điền cây, giai đoạn, origin 'auto', status 'pending'. */
+export interface GeneratedCareTask {
+  templateId: string;
+  type: string;
+  title: string;
+  dueDate: LocalDate;
+  occurrenceDate: LocalDate;
+  /**
+   * Khoá chống trùng trong (cây, giai đoạn), tính trên mọi trạng thái:
+   * 'occurrence' = (templateId, occurrenceDate) cho việc lặp; 'template' = templateId cho việc chỉ có một lần.
+   */
+  uniqueBy: 'occurrence' | 'template';
+}
+
+export interface ApplyGeneratedInput {
+  plantId: Uuid;
+  /** Giai đoạn mà lịch được tính cho. Cây không còn ở giai đoạn này thì không ghi gì. */
+  stageKey: string;
+  tasks: GeneratedCareTask[];
+}
+
+export interface ApplyGeneratedResult {
+  /** false khi cây không tồn tại, đã kết thúc hoặc đã sang giai đoạn khác (không ghi gì). */
+  applied: boolean;
+  created: CareTask[];
+  /** Việc do engine sinh còn pending của giai đoạn khác, vừa chuyển sang cancelled. */
+  cancelled: CareTask[];
+}
+
+export interface PendingCareTaskChange {
+  id: Uuid;
+  patch: CareTaskPatch;
+  /** Có giá trị thì chỉ áp khi dueDate đang lưu đúng bằng giá trị này. */
+  expectedDueDate?: LocalDate;
+}
 
 export type NewJournalEntry = Omit<JournalEntry, Immutable>;
 export type JournalEntryPatch = Partial<Omit<NewJournalEntry, 'plantId'>>;
@@ -149,6 +194,22 @@ export interface CareTaskRepository {
   update(id: Uuid, patch: CareTaskPatch): Promise<CareTask>;
   /** Nguyên tử. Kết quả cùng thứ tự đầu vào. */
   updateMany(changes: { id: Uuid; patch: CareTaskPatch }[]): Promise<CareTask[]>;
+  /**
+   * Ghi việc do engine lịch sinh, chống trùng (T6). Trong MỘT transaction: kiểm tra cây còn active và đang ở
+   * `stageKey`, huỷ việc engine còn pending của giai đoạn khác, rồi thêm các việc chưa có khoá.
+   * Không có gì để đổi thì không ghi gì.
+   */
+  applyGenerated(input: ApplyGeneratedInput): Promise<ApplyGeneratedResult>;
+  /**
+   * Nguyên tử: chỉ áp patch cho việc CÒN pending lúc ghi (việc khác hoặc không tồn tại thì bỏ qua, không lỗi).
+   * Trả các việc đã đổi, theo thứ tự đầu vào.
+   */
+  updatePending(changes: PendingCareTaskChange[]): Promise<CareTask[]>;
+  /**
+   * Hoàn tác việc done/skipped về pending (giữ dueDate), trong một transaction. Trả null và không đổi gì khi việc
+   * hoặc cây không còn, cây đã kết thúc, cây đã rời giai đoạn của việc, hoặc việc đã huỷ. Đang pending thì trả nguyên.
+   */
+  restorePending(id: Uuid): Promise<CareTask | null>;
   delete(id: Uuid): Promise<void>;
   listByPlant(plantId: Uuid, filter?: { status?: CareTaskStatus[] }): Promise<CareTask[]>;
   listByDueDate(query: CareTaskDueDateQuery): Promise<CareTask[]>;

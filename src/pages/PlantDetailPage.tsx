@@ -14,6 +14,7 @@ import {
 import type { Plant } from '../content/index.ts';
 import { getPlant } from '../content/library';
 import { useRepositories, type CareTask, type UserPlant } from '../data';
+import { groupTasks, isStageSlow } from '../domain/care-schedule';
 import { compareLocalDates, formatDisplayDate } from '../domain/local-date';
 import { transitionRefusal } from '../domain/plant-lifecycle';
 import { expectedTransition, stageProgress } from '../domain/plant-progress';
@@ -23,15 +24,16 @@ import {
   saveErrorMessage,
   transitionStage,
 } from '../features/my-plants/plant-service';
+import { useSchedule } from '../features/schedule/schedule-context';
 import {
   dayCountText,
   dueDateText,
   expectedTransitionText,
   SPECIES_MISSING_NOTE,
   STAGE_MISSING_NOTE,
+  STAGE_SLOW_NOTE,
   STATUS_LABELS,
 } from '../lib/my-plants-format';
-import { todayLocalDate } from '../lib/today';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 import { NotFoundPage } from './NotFoundPage';
 
@@ -41,7 +43,8 @@ const SAVE_FALLBACK = 'Không lưu được thay đổi. Vui lòng thử lại.'
 interface DetailData {
   plant: UserPlant;
   photo: Blob | null;
-  upcoming: CareTask[];
+  /** Mọi việc pending của cây, sắp theo hạn. */
+  pending: CareTask[];
 }
 
 type LoadState =
@@ -58,11 +61,13 @@ export function PlantDetailPage() {
 
 function PlantDetailLoader({ plantId }: { plantId: string }) {
   const repos = useRepositories();
-  const [today] = useState(() => todayLocalDate());
-  const [version, setVersion] = useState(0);
+  const { today, version, status } = useSchedule().state;
+  // Đợi lần đồng bộ đầu tiên để không thoáng hiện "chưa có việc" (đồng bộ lỗi vẫn hiện cây).
+  const waiting = status === 'loading';
   const [state, setState] = useState<LoadState>({ kind: 'loading' });
 
   useEffect(() => {
+    if (waiting) return;
     let cancelled = false;
     (async (): Promise<DetailData | null> => {
       const plant = await repos.plants.getById(plantId);
@@ -71,11 +76,7 @@ function PlantDetailLoader({ plantId }: { plantId: string }) {
         plant.coverPhotoId ? repos.photos.getById(plant.coverPhotoId) : Promise.resolve(null),
         repos.careTasks.listByPlant(plant.id, { status: ['pending'] }),
       ]);
-      // FR-31: việc pending có hạn từ hôm nay, sắp theo ngày (repository đã sắp), tối đa 5.
-      const upcoming = pending
-        .filter((task) => compareLocalDates(task.dueDate, today) >= 0)
-        .slice(0, UPCOMING_LIMIT);
-      return { plant, photo: photo?.blob ?? null, upcoming };
+      return { plant, photo: photo?.blob ?? null, pending };
     })().then(
       (data) => {
         if (cancelled) return;
@@ -88,7 +89,7 @@ function PlantDetailLoader({ plantId }: { plantId: string }) {
     return () => {
       cancelled = true;
     };
-  }, [repos, plantId, today, version]);
+  }, [repos, plantId, waiting, version]);
 
   switch (state.kind) {
     case 'loading':
@@ -102,13 +103,7 @@ function PlantDetailLoader({ plantId }: { plantId: string }) {
     case 'error':
       return <LoadError />;
     case 'ready':
-      return (
-        <PlantDetailView
-          data={state.data}
-          today={today}
-          onChanged={() => setVersion((v) => v + 1)}
-        />
-      );
+      return <PlantDetailView data={state.data} today={today} />;
   }
 }
 
@@ -149,11 +144,16 @@ type OpenDialog = 'transition' | 'end' | 'delete' | null;
 interface PlantDetailViewProps {
   data: DetailData;
   today: string;
-  onChanged: () => void;
 }
 
-function PlantDetailView({ data, today, onChanged }: PlantDetailViewProps) {
-  const { plant, photo, upcoming } = data;
+function PlantDetailView({ data, today }: PlantDetailViewProps) {
+  const { plant, photo, pending } = data;
+  const { store } = useSchedule();
+  // FR-31 (T5), FR-33: tối đa 5 việc từ hôm nay, việc quá hạn chỉ hiện số lượng.
+  const upcoming = pending
+    .filter((task) => compareLocalDates(task.dueDate, today) >= 0)
+    .slice(0, UPCOMING_LIMIT);
+  const overdueCount = groupTasks(pending, today).overdue.length;
   useDocumentTitle(plant.name);
   const repos = useRepositories();
   const navigate = useNavigate();
@@ -253,6 +253,11 @@ function PlantDetailView({ data, today, onChanged }: PlantDetailViewProps) {
                 <p data-day-count>{dayCountText(plant.startDate, today)}</p>
                 <p>Vào giai đoạn này ngày {formatDisplayDate(plant.stageEnteredOn)}</p>
                 {expected && <p data-expected>{expectedTransitionText(expected)}</p>}
+                {isStageSlow(stages, plant, today) && (
+                  <p className="rounded-lg bg-amber-50 px-3 py-2 text-amber-950" data-stage-slow>
+                    {STAGE_SLOW_NOTE}
+                  </p>
+                )}
                 {isLastStage && <p data-last-stage>Đây là giai đoạn cuối.</p>}
                 <p>{stage.description}</p>
               </>
@@ -350,9 +355,21 @@ function PlantDetailView({ data, today, onChanged }: PlantDetailViewProps) {
           )}
 
           <Section title="Việc sắp tới" name="upcoming">
-            {upcoming.length === 0 ? (
+            {overdueCount > 0 && (
+              <p data-overdue-count>
+                Có {overdueCount} việc quá hạn.{' '}
+                <Link
+                  to="/today"
+                  className="inline-flex min-h-11 items-center font-semibold text-green-800 underline underline-offset-2"
+                >
+                  Xem việc hôm nay
+                </Link>
+              </p>
+            )}
+            {upcoming.length === 0 && overdueCount === 0 && (
               <p>Chưa có việc nào được lên lịch cho cây này.</p>
-            ) : (
+            )}
+            {upcoming.length > 0 && (
               <ul className="space-y-2" data-upcoming-tasks>
                 {upcoming.map((task) => (
                   <li
@@ -411,9 +428,12 @@ function PlantDetailView({ data, today, onChanged }: PlantDetailViewProps) {
           onClose={() => setDialog(null)}
           errorMessage={(e) => saveErrorMessage(e, SAVE_FALLBACK)}
           onConfirm={async () => {
-            await transitionStage(repos, plant.id, stages, today);
+            await transitionStage(repos, plant.id, stages, today, {
+              expectedStageKey: stage.key,
+              ...(species ? { species } : {}),
+            });
+            await store.refresh();
             setDialog(null);
-            onChanged();
           }}
         />
       )}
@@ -423,6 +443,7 @@ function PlantDetailView({ data, today, onChanged }: PlantDetailViewProps) {
           errorMessage={(e) => saveErrorMessage(e, SAVE_FALLBACK)}
           onConfirm={async (reason, note) => {
             await endPlant(repos, plant.id, reason, note, today);
+            void store.refresh();
             void navigate('/my-plants?tab=lich-su');
           }}
         />
@@ -437,6 +458,7 @@ function PlantDetailView({ data, today, onChanged }: PlantDetailViewProps) {
               replace: true,
               state: { flash: `Đã xoá cây ${plant.name}.` },
             });
+            void store.refresh();
           }}
         />
       )}

@@ -33,3 +33,12 @@ Dùng cho thời lượng giai đoạn và độ lệch việc một lần (R2, 
 ### `isConflicting(values)` -> `boolean`
 
 `true` khi sau quy đổi về một đơn vị chuẩn có >= 2 giá trị khác nhau (duration về ngày; frequency về khoảng cách ngày ở cả hai đầu). `14 day` và `2 week` **không** mâu thuẫn. Dùng cho báo cáo T3b và hiển thị T4. Ném `RangeError` nếu trộn dimension.
+
+## `care-schedule.ts` - engine lịch việc (T6)
+
+Chỉ tính thay đổi cần ghi. Dịch vụ `src/features/schedule/` đọc dữ liệu, gọi engine rồi ghi qua repository.
+
+- `planMissingTasks`: việc còn thiếu của giai đoạn hiện tại (việc một lần, việc lặp tới hôm nay + 14, việc kiểm tra chuyển giai đoạn). Trả `null` khi không được sinh hay huỷ gì (cây đã kết thúc, nội dung không còn). Cây không có `water.frequency` thì không có việc tưới lặp.
+- `supersededTasks`: các lần quá hạn cũ của cùng mẫu mà app tự bỏ qua (R5).
+- `groupTasks`, `dueCount`: ba nhóm của trang Hôm nay và số trên badge (R10), đã áp R5.
+- `isStageSlow`: hôm nay > ngày vào + `maxDays` + 7, không áp cho giai đoạn cuối (R4).

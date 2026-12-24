@@ -72,14 +72,24 @@ describe('routes', () => {
     expect(heading().textContent).toBe('Hôm nay');
   });
 
-  it.each([
-    ['/today', 'Hôm nay'],
-    ['/settings', 'Cài đặt'],
-  ])('trang %s có tiêu đề "%s" và document.title tiếng Việt', async (path, title) => {
-    await renderAt(path);
-    expect(heading().textContent).toBe(title);
+  it('trang /settings có tiêu đề "Cài đặt" và document.title tiếng Việt', async () => {
+    await renderAt('/settings');
+    expect(heading().textContent).toBe('Cài đặt');
     expect(screen.getByText('Tính năng đang được xây dựng.')).toBeTruthy();
-    await waitFor(() => expect(document.title).toBe(`${title} - ${APP_NAME}`));
+    await waitFor(() => expect(document.title).toBe(`Cài đặt - ${APP_NAME}`));
+  });
+
+  // T6: /today là trang thật. Chưa có cây thì có link tới thư viện, không có nút Thêm việc.
+  it('trang /today có tiêu đề "Hôm nay", document.title tiếng Việt và CTA khi chưa có cây', async () => {
+    await renderAt('/today');
+    expect(heading().textContent).toBe('Hôm nay');
+    await waitFor(() => expect(document.title).toBe(`Hôm nay - ${APP_NAME}`));
+    expect(await screen.findByText('Bạn chưa có cây nào đang trồng.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Chọn cây trong thư viện' }).getAttribute('href')).toBe(
+      '/library',
+    );
+    expect(screen.queryByRole('button', { name: 'Thêm việc' })).toBeNull();
+    expect(screen.queryByText('Tính năng đang được xây dựng.')).toBeNull();
   });
 
   // T5: /my-plants là trang thật (không còn giữ chỗ), vẫn có tiêu đề và document.title tiếng Việt.

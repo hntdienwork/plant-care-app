@@ -12,6 +12,7 @@ export interface StageJson {
   name: string;
   completionSigns: string[];
   steps: { title: string }[];
+  duration: { values: { min: number; max: number; unit: string }[] };
 }
 
 export interface PlantJson {
@@ -32,6 +33,11 @@ export function stage(slug: string, key: string): StageJson {
   const found = readPlant(slug).stages.find((s) => s.key === key);
   if (!found) throw new Error(`thiếu giai đoạn ${slug}/${key}`);
   return found;
+}
+
+/** R11: số ngày nhỏ nhất của giai đoạn qua mọi nguồn (1 tuần = 7 ngày). */
+export function minDays({ duration }: StageJson): number {
+  return Math.min(...duration.values.map((v) => (v.unit === 'week' ? v.min * 7 : v.min)));
 }
 
 /** Cộng ngày trên chuỗi YYYY-MM-DD (UTC, không lệch múi giờ). */
