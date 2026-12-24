@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useRepositories, type JournalEntry, type UserPlant } from '../../data';
 import {
@@ -77,6 +77,14 @@ export function JournalForm({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const savingRef = useRef(false);
 
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   const detailPath = `/my-plants/${plant.id}`;
   const maxDate =
     entry && compareLocalDates(entry.date, state.today) > 0 ? entry.date : state.today;
@@ -101,6 +109,11 @@ export function JournalForm({
   /** Về trang chi tiết, thay form trong lịch sử, đưa phần Nhật ký vào vùng nhìn thấy (FR-20). */
   function finish(message: string) {
     store.notify(message);
+    if (!mountedRef.current) {
+      // Người dùng đã sang trang khác trong lúc chờ: không kéo họ về, chỉ cho trang đang mở đọc lại dữ liệu.
+      void store.refresh();
+      return;
+    }
     void navigate(detailPath, { replace: true, state: { showJournal: true } });
   }
 
@@ -253,9 +266,15 @@ export function JournalForm({
           >
             {saving ? 'Đang lưu...' : 'Lưu'}
           </button>
-          <Link to={detailPath} className={SECONDARY_BUTTON}>
-            Huỷ
-          </Link>
+          {saving ? (
+            <button type="button" className={SECONDARY_BUTTON} disabled>
+              Huỷ
+            </button>
+          ) : (
+            <Link to={detailPath} className={SECONDARY_BUTTON}>
+              Huỷ
+            </Link>
+          )}
         </div>
       </form>
 

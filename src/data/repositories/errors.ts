@@ -5,6 +5,7 @@ export type DataErrorCode =
   | 'MISSING_REFERENCE'
   | 'REFERENCED'
   | 'PLANT_NOT_ACTIVE'
+  | 'PHOTOS_GONE'
   | 'QUOTA_EXCEEDED'
   | 'STORAGE_UNAVAILABLE'
   | 'SCHEMA_TOO_NEW'

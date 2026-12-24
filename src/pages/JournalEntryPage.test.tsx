@@ -84,6 +84,7 @@ async function renderPage(
         element: <EditJournalEntryPage processImage={processImage} />,
       },
       { path: '/my-plants/:plantId', element: <p>Chi tiết</p> },
+      { path: '/thu-vien', element: <p>Trang khác</p> },
     ].map((route) => ({ ...route, element: <ScheduleProvider>{route.element}</ScheduleProvider> })),
     { initialEntries: [path({ plantId: plant.id, entryId: entry.id })] },
   );
@@ -260,6 +261,30 @@ describe('AC-T7-7d: lỗi lưu, form giữ nguyên nội dung', () => {
     expect(field('Ghi chú').value).toBe('Ghi chú cũ');
   });
 
+  it('ảnh duy nhất đã bị thay ở nơi khác: không lưu mục trống, thêm ghi chú thì lưu được', async () => {
+    const { repos, entry, router } = await renderPage(editPath, { photos: 1 });
+    fireEvent.change(field('Ghi chú'), { target: { value: '' } });
+    fireEvent.change(field(/Chiều cao/), { target: { value: '5' } });
+    const other = await repos.journal.updateWithPhotos(entry.id, {
+      patch: { note: '' },
+      keepPhotoIds: [],
+      newPhotos: [image('Q')],
+    });
+    await save();
+    expect(screen.getByRole('alert').textContent).toBe(
+      'Ảnh của mục này đã bị bỏ ở nơi khác. Hãy viết ghi chú hoặc thêm ít nhất một ảnh.',
+    );
+    expect(field(/Chiều cao/).value).toBe('5');
+    expect(previews()).toBe(1);
+    expect(await repos.journal.getById(entry.id)).toEqual(other);
+    expect(await repos.photos.getById(other.photoIds[0]!)).not.toBeNull();
+
+    fireEvent.change(field('Ghi chú'), { target: { value: 'Thêm chữ' } });
+    await save();
+    expect(router.state.location.pathname).toBe(`/my-plants/${entry.plantId}`);
+    expect(await repos.journal.getById(entry.id)).toMatchObject({ note: 'Thêm chữ', heightCm: 5 });
+  });
+
   it('lỗi khác: thông báo FR-28, bấm lại thì lưu được', async () => {
     const { repos, plant, router } = await renderPage(newPath);
     fireEvent.change(field('Ghi chú'), { target: { value: 'Lần hai' } });
@@ -271,6 +296,39 @@ describe('AC-T7-7d: lỗi lưu, form giữ nguyên nội dung', () => {
     await save();
     expect(router.state.location.pathname).toBe(`/my-plants/${plant.id}`);
     expect(await repos.journal.listByPlant(plant.id)).toHaveLength(2);
+  });
+});
+
+describe('rời trang khi đang lưu', () => {
+  it('Huỷ không bấm được lúc đang lưu; đã sang trang khác thì lưu xong không bị kéo về', async () => {
+    const { repos, plant, router } = await renderPage(newPath);
+    fireEvent.change(field('Ghi chú'), { target: { value: 'Lưu chậm' } });
+    expect(screen.getByRole('link', { name: 'Huỷ' })).toBeTruthy();
+    const create = repos.journal.createWithPhotos;
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    vi.spyOn(repos.journal, 'createWithPhotos').mockImplementation(async (input) => {
+      await gate;
+      return create(input);
+    });
+    await save();
+    expect(screen.queryByRole('link', { name: 'Huỷ' })).toBeNull();
+    expect((screen.getByRole('button', { name: 'Huỷ' }) as HTMLButtonElement).disabled).toBe(true);
+
+    await act(async () => {
+      await router.navigate('/thu-vien');
+    });
+    expect(screen.getByText('Trang khác')).toBeTruthy();
+    await act(async () => {
+      release();
+    });
+    await waitFor(async () => expect(await repos.journal.listByPlant(plant.id)).toHaveLength(2));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(router.state.location.pathname).toBe('/thu-vien');
   });
 });
 

@@ -77,7 +77,7 @@ Tên trường khớp đúng mục 4.2 của phân tích T2 (không có bảng �
 UI ghi nhật ký qua dịch vụ `src/features/journal/`, dịch vụ chỉ dùng ba phương thức sau. Mỗi phương thức chạy trong **một transaction** và kiểm tra cây còn `active` trong chính transaction đó. Lỗi ở bất kỳ bước nào thì không có gì được ghi, nên không để lại ảnh mồ côi kể cả khi tab bị đóng giữa chừng.
 
 - `journal.createWithPhotos`: tạo mục cùng các ảnh mới, `photoIds` theo thứ tự `newPhotos`.
-- `journal.updateWithPhotos`: ảnh giữ lại (`keepPhotoIds`) đứng trước, ảnh mới đứng sau, ảnh bị bỏ mà không còn ai tham chiếu thì bị xoá.
+- `journal.updateWithPhotos`: ảnh giữ lại (`keepPhotoIds`) đứng trước, ảnh mới đứng sau, ảnh bị bỏ mà không còn ai tham chiếu thì bị xoá. Id giữ lại không còn trong mục (tab khác vừa bỏ) thì bỏ qua, trừ khi vì thế mục không còn ghi chú lẫn ảnh: lỗi `PHOTOS_GONE`, không ghi gì.
 - `journal.deleteIfPlantActive`: xoá mục và ảnh chỉ mục đó dùng.
 
 Ảnh phải được giải mã và thu nhỏ xong **trước** khi gọi (transaction IndexedDB tự đóng khi chờ việc khác). Các giới hạn của form (2000 ký tự, 0-1000 cm, 5 ảnh, ngày) nằm ở `src/domain/journal-entry.ts`, tầng này chỉ kiểm cấu trúc.
@@ -91,6 +91,7 @@ UI ghi nhật ký qua dịch vụ `src/features/journal/`, dịch vụ chỉ dù
 | `MISSING_REFERENCE`   | `plantId`, `coverPhotoId`, `photoIds` trỏ tới bản ghi không tồn tại                                 |
 | `REFERENCED`          | Xoá Photo đang được tham chiếu                                                                      |
 | `PLANT_NOT_ACTIVE`    | Ghi/sửa/xoá mục nhật ký (các phương thức T7) khi cây đã kết thúc                                    |
+| `PHOTOS_GONE`         | `journal.updateWithPhotos`: ảnh cần giữ đã bị bỏ ở nơi khác và mục sẽ thành trống                   |
 | `QUOTA_EXCEEDED`      | Trình duyệt báo hết dung lượng                                                                      |
 | `STORAGE_UNAVAILABLE` | Không mở được IndexedDB (không có, bị chặn, lỗi khi mở, quá 10 giây), hoặc thao tác sau khi đã đóng |
 | `SCHEMA_TOO_NEW`      | DB trên máy có version cao hơn app                                                                  |

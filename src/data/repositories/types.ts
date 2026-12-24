@@ -161,7 +161,10 @@ export interface JournalCreateWithPhotos {
 
 export interface JournalUpdateWithPhotos {
   patch: Omit<JournalEntryPatch, 'photoIds'>;
-  /** Ảnh cũ giữ lại, đứng trước theo thứ tự này. Id không còn trong mục (vd vừa bị bỏ ở tab khác) thì bỏ qua. */
+  /**
+   * Ảnh cũ giữ lại, đứng trước theo thứ tự này. Id không còn trong mục (vd vừa bị bỏ ở tab khác) thì bỏ qua,
+   * trừ khi vì thế mà mục không còn ghi chú lẫn ảnh: lỗi PHOTOS_GONE, không ghi gì.
+   */
   keepPhotoIds: Uuid[];
   /** Ảnh mới, thêm vào sau ảnh giữ lại. */
   newPhotos: NewPhoto[];

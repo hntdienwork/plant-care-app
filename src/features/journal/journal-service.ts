@@ -64,12 +64,15 @@ export async function deleteJournalEntry(repos: DataRepositories, entryId: strin
 
 export const PLANT_ENDED_MESSAGE = 'Cây đã kết thúc, nhật ký chỉ xem được.';
 const GONE_MESSAGE = 'Mục nhật ký hoặc cây không còn nữa.';
+const PHOTOS_GONE_MESSAGE =
+  'Ảnh của mục này đã bị bỏ ở nơi khác. Hãy viết ghi chú hoặc thêm ít nhất một ảnh.';
 const QUOTA_MESSAGE =
   'Bộ nhớ trình duyệt đã đầy nên chưa lưu được nhật ký. Hãy bỏ bớt ảnh ở mục này, hoặc xoá ảnh hay cây cũ rồi thử lại. App chưa có chức năng sao lưu, nên hãy giữ ảnh gốc trên máy trước khi xoá.';
 
 /** Thông báo khi cây hoặc mục đã đổi ở nơi khác (FR-16), null nếu là lỗi khác. */
 function changedElsewhereMessage(error: unknown): string | null {
   if (isDataError(error, 'PLANT_NOT_ACTIVE')) return PLANT_ENDED_MESSAGE;
+  if (isDataError(error, 'PHOTOS_GONE')) return PHOTOS_GONE_MESSAGE;
   if (isDataError(error, 'NOT_FOUND') || isDataError(error, 'MISSING_REFERENCE')) {
     return GONE_MESSAGE;
   }

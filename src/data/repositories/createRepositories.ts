@@ -611,6 +611,14 @@ export function createRepositories(
           if (!existing) throw notFound('JournalEntry', id);
           await assertPlantActive(ops, existing.plantId);
           const kept = keepPhotoIds.filter((p) => existing.photoIds.includes(p));
+          // Nơi gọi tưởng mục còn ảnh nhưng tab khác đã bỏ: không được lưu thành mục trống.
+          if (
+            kept.length < keepPhotoIds.length &&
+            kept.length + newPhotos.length === 0 &&
+            (patch.note ?? existing.note).trim() === ''
+          ) {
+            throw new DataError('PHOTOS_GONE', `Kept photos of JournalEntry ${id} are gone`);
+          }
           const added = await putNewPhotos(ops, newPhotos);
           const next: JournalEntry = {
             ...existing,

@@ -1471,6 +1471,43 @@ export function runRepositoryContract(name: string, factory: RepositoryFactory):
       }
     });
 
+    it(`${name}: ảnh giữ lại đã bị tab khác thay: không lưu thành mục trống, mục và ảnh tab kia không đổi`, async () => {
+      const repos = await setup();
+      const plant = await withPlant(repos);
+      const entry = await repos.journal.createWithPhotos({
+        entry: { ...ENTRY, note: '', plantId: plant.id },
+        newPhotos: [newPhotoInput(1)],
+      });
+      // Tab A thay ảnh P bằng Q, tab B vẫn đang giữ P.
+      const other = await repos.journal.updateWithPhotos(entry.id, {
+        patch: {},
+        keepPhotoIds: [],
+        newPhotos: [newPhotoInput(2)],
+      });
+      const before = await snapshot(repos, plant.id, other.photoIds);
+      expect(before.photos).toHaveLength(1);
+      const stale = { keepPhotoIds: entry.photoIds, newPhotos: [] };
+      for (const patch of [{ heightCm: 5 }, { note: ' \n ', heightCm: 5 }]) {
+        await expectDataError(
+          repos.journal.updateWithPhotos(entry.id, { patch, ...stale }),
+          'PHOTOS_GONE',
+        );
+        expect(await snapshot(repos, plant.id, other.photoIds)).toEqual(before);
+      }
+      // Có ghi chú hoặc ảnh mới thì lần lưu sau thắng (G1).
+      const noted = await repos.journal.updateWithPhotos(entry.id, {
+        patch: { note: 'Có chữ' },
+        ...stale,
+      });
+      expect(noted).toMatchObject({ note: 'Có chữ', photoIds: [] });
+      const withPhoto = await repos.journal.updateWithPhotos(entry.id, {
+        patch: { note: '' },
+        keepPhotoIds: entry.photoIds,
+        newPhotos: [newPhotoInput(3)],
+      });
+      expect(withPhoto.photoIds).toHaveLength(1);
+    });
+
     it(`${name}: ảnh mới sai cấu trúc thì VALIDATION, không ghi gì`, async () => {
       const repos = await setup();
       const plant = await withPlant(repos);
