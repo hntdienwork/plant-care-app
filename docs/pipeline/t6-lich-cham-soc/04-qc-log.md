@@ -73,3 +73,51 @@ STATUS: QC_FAILED
 
 1. Thông báo hoàn tác của việc tên dài (thấy ở 360px, tên 100 ký tự): dưới dấu "…" lộ phần trên của dòng thứ 4. `line-clamp-3` và `py-2` nằm trên cùng thẻ `<p>` trong `NoticeBar.tsx`, nên chữ tràn vào phần đệm. Nên chuyển phần đệm ra thẻ bọc.
 2. Ở 360px, "Dời sang mai" luôn rớt xuống dòng riêng, thẻ việc cao thêm khoảng 50px. Có thể thu nhỏ đệm ngang của nút.
+
+---
+
+# Vòng 2
+
+```
+STATUS: QC_PASSED
+```
+
+- Commit kiểm: `0452eed` (main, merge `fix/t6-qc-vong-1`), `HEAD == origin/main` lúc kiểm.
+- Lỗi vòng 1 (AC-T6-16, `npm test` đỏ ngẫu nhiên) **đã hết**. Không thấy hồi quy.
+
+## Lệnh
+
+| Lệnh | Kết quả |
+|---|---|
+| `lint`, `format:check`, `typecheck`, `npm test` chạy song song | Pass cả 4. `npm test`: 46 file, 910/910 |
+| `npm test` toàn bộ, 5 lần liên tiếp | 5/5 lần pass, mỗi lần 910/910 (vòng 1: đỏ 3/5) |
+| `npx vitest run --project ui src/pages/TodayPage.test.tsx`, 25 lần | 25/25 lần pass, mỗi lần 16/16 (vòng 1: đỏ 6/12) |
+| `npm run test:e2e` toàn bộ, 1 lần | 529 passed, 20 skipped, 0 fail (4,5 phút). Số skipped bằng vòng 1 |
+| `npm run build` (sau e2e) | Pass, không cảnh báo chunk: app 151,39 kB, vendor 379,62 kB. `dist/` không chứa hook e2e. Không đặt `chunkSizeWarningLimit` |
+
+## Tiêu chí
+
+| AC | KQ | Bằng chứng |
+|---|---|---|
+| AC-T6-16 | **Pass** | Bảng lệnh ở trên |
+| AC-T6-13, AC-T6-15 | Pass | Diff từ `78934df`: `src/content`, `docs/content-sources.md`, `package.json`, `package-lock.json` rỗng; không thêm `skip`/`only`; bản sửa chỉ đổi tên 1 test T5 và thêm kiểm tra |
+| Các AC còn lại | Pass | Giữ kết quả vòng 1; unit và e2e (gồm spec QC độc lập, 42 lượt) chạy lại đều pass |
+
+## Kiểm thủ công bằng Playwright
+
+Chạy trên bản build có hook, 360x640, cây `ot`, hai tab cùng mở hộp thoại "Chuyển giai đoạn".
+
+| Kịch bản | Kết quả |
+|---|---|
+| Tab A chuyển xong, rồi tab B bấm Chuyển | B báo "Cây đã được chuyển giai đoạn ở nơi khác. Hãy đóng hộp thoại và xem lại.", trang B hiện giai đoạn 2. DB chỉ chuyển 1 lần |
+| B bấm Chuyển thêm lần nữa | Vẫn bị từ chối, DB không đổi |
+| B đóng, mở lại hộp thoại | Hỏi đúng giai đoạn 3; Chuyển thì thành công, lịch sử và việc đúng |
+| Như trên, B nhận `visibilitychange` trước khi bấm | Trang B tự cập nhật, hộp thoại giữ nội dung cũ, bấm thì bị từ chối |
+| Thông báo hoàn tác, tên việc dài | Đúng 3 dòng có dấu "…", không lộ dòng 4 (đã xem ảnh chụp). Vùng `role="status"` có sẵn khi chưa có thông báo |
+
+Console sạch ở mọi kịch bản hai tab.
+
+## Góp ý không chặn
+
+1. **Hai tab bấm Chuyển trùng gần như tuyệt đối** có thể tạo 2 dòng StageHistory cùng đang mở cho giai đoạn mới. Gặp 1 lần khi script bấm đồng thời, không gặp lại ở 32 lượt sau (cách nhau 0, 50, 200, 1000 ms, mỗi mức 8 lượt). Cây vẫn đúng giai đoạn 2 và chỉ có 1 việc đang chờ. Nguyên nhân: `transitionStage` đọc rồi ghi không cùng một transaction. Có từ T5, đã ghi là giới hạn trong develop log (mục 5, RR2), không phải do bản sửa này và không thuộc AC nào của T6. Nên xử lý trước khi có tính năng đọc StageHistory.
+2. Góp ý 2 của vòng 1 (360px, "Dời sang mai" rớt dòng) chưa đổi trong bản sửa này.
