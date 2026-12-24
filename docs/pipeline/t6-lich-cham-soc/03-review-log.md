@@ -70,3 +70,35 @@
 - **G3** `tests/e2e/t5-form.spec.ts:115`: tên test còn ghi "0 CareTask" trong khi kỳ vọng nay là 1.
 - **G4** Sau khi phát hành, không quay lui được bằng cách phát hành lại bản cũ (RR1). Cần lưu ý khi deploy.
 - **G5** Lịch lặp chưa chạy với nội dung thật (RR4). QC lại giao diện khi có cây đầu tiên có mẫu việc.
+
+## Vòng 2 (fix sau QC vòng 1)
+
+```
+STATUS: APPROVED
+```
+
+Phạm vi: chỉ diff `main` (`af2c996`) ... `fix/t6-qc-vong-1` (`fa2be2c`), 7 file.
+
+| Lệnh | Kết quả |
+|---|---|
+| `lint`, `format:check`, `typecheck`, `npm test` chạy song song | Pass cả 4. `npm test` 1 lần: 46 file, 910 test, 0 fail |
+| `TodayPage.test.tsx`, lặp 15 lần | 0 fail (16 test mỗi lần) |
+| e2e `t6-*` (gồm `qc-t6-independent`), `t5-actions`, `t5-detail` | 150 passed, 0 skipped, 0 fail |
+| Test mới trên mã cũ của `NoticeBar`, `PlantDetailPage` (bản sao tạm) | 2 failed đúng chỗ, 16 passed |
+| Đột biến: hộp thoại dùng giai đoạn từ dữ liệu trang thay vì cặp đã giữ | Test bắt được: cây nhảy 2 giai đoạn |
+
+Không chạy ở vòng này: e2e toàn bộ (gồm `t5-form`, `storage-errors`) và `npm run build` riêng, để QC vòng 2.
+
+| Mục | Kết quả | Dẫn chứng |
+|---|---|---|
+| Lỗi QC 1, AC-T6-16 (test flaky) | Đã sửa | `TodayPage.test.tsx`, `setup()`: mỗi việc có `createdAt` riêng, tăng dần. Repository xếp theo `createdAt` trước `id` nên id ngẫu nhiên không còn ảnh hưởng. Kỳ vọng của test cũ không đổi |
+| G1, vùng live | Đã sửa | `NoticeBar.tsx`: một vùng `role="status"` luôn có trong DOM. Khi trống không chặn thao tác (`pointer-events-none`) |
+| Góp ý QC 1, lộ dòng thứ 4 | Đã sửa | Đệm chuyển ra thẻ bọc. E2E đo chiều cao chữ không quá 3 dòng, pass ở 3 viewport |
+| Thời hạn hoàn tác | Không đổi | `schedule-store.ts` không nằm trong diff, `NOTICE_MS = 8000` |
+| G2, hộp thoại chuyển giai đoạn | Đã sửa | `PlantDetailPage.tsx`: `expectedStageKey` lấy từ cặp giữ lúc mở, nên bấm lại vẫn bị từ chối. `refresh()` tự bắt lỗi nên `finally` không che lỗi gốc. Đóng rồi mở lại lấy đúng giai đoạn kế tiếp |
+| G3, tên test AC-T5-2g | Đã sửa | `t5-form.spec.ts` chỉ đổi tên |
+
+Góp ý không chặn:
+
+- Vùng live chưa được thử bằng trình đọc màn hình thật.
+- Góp ý QC 2 ("Dời sang mai" rớt dòng ở 360px) chưa làm và develop log không nhắc tới. Orchestrator quyết định có làm hay không.
