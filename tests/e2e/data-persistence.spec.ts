@@ -19,7 +19,7 @@ test.describe('Độ bền dữ liệu (AC-T2-5)', () => {
 
     const ids = await seedSampleData(page);
     const before = await dumpData(page, ids);
-    expect(before.schemaVersion).toBe(1);
+    expect(before.schemaVersion).toBe(2);
     expect(before.plants).toHaveLength(1);
     expect(before.plants[0]!.coverPhotoId).toBe(ids.photoIds[0]);
     expect(before.stages).toHaveLength(1);

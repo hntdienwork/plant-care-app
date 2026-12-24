@@ -129,6 +129,8 @@ export function createRepositories(
       id: newId(),
       createdAt: timestamp,
       updatedAt: timestamp,
+      occurrenceDate: null,
+      autoSkipped: false,
       ...input,
     }) as CareTask;
     assertRecord(CARE_TASK_SPEC, record);
@@ -144,6 +146,10 @@ export function createRepositories(
     assertRecord(CARE_TASK_SPEC, next);
     return next;
   }
+
+  /** Việc do engine lịch sinh (T6). Bản ghi trước version 2 có occurrenceDate null nên không tính. */
+  const isGenerated = (t: CareTask): boolean =>
+    t.origin === 'auto' && t.templateId !== null && t.occurrenceDate !== null;
 
   const repositories: DataRepositories = {
     plants: {
@@ -339,6 +345,98 @@ export function createRepositories(
           }
           await ops.putMany('careTasks', [...working.values()]);
           return results;
+        });
+      },
+
+      async applyGenerated({ plantId, stageKey, tasks }) {
+        assertIdArg('CareTask', plantId);
+        if (!Array.isArray(tasks)) {
+          throw new DataError('VALIDATION', 'CareTask: tasks must be an array');
+        }
+        const t = nowIso();
+        const candidates = tasks.map(({ uniqueBy, ...task }) => ({
+          uniqueBy,
+          record: buildCareTask(
+            { ...task, plantId, stageKey, status: 'pending', completedAt: null, origin: 'auto' },
+            t,
+          ),
+        }));
+        return engine.write(['plants', 'careTasks'], async (ops) => {
+          const plant = await ops.get('plants', plantId);
+          if (!plant || plant.status !== 'active' || plant.currentStageKey !== stageKey) {
+            return { applied: false, created: [], cancelled: [] };
+          }
+          const generated = (await ops.where('careTasks', 'plantId', plantId)).filter(isGenerated);
+          const cancelled = generated
+            .filter((task) => task.status === 'pending' && task.stageKey !== stageKey)
+            .map((task) => applyCareTaskPatch(task, { status: 'cancelled' }));
+
+          const known = generated.filter((task) => task.stageKey === stageKey);
+          const created: CareTask[] = [];
+          for (const { uniqueBy, record } of candidates) {
+            const duplicate = known.some(
+              (task) =>
+                task.templateId === record.templateId &&
+                (uniqueBy === 'template' || task.occurrenceDate === record.occurrenceDate),
+            );
+            if (duplicate) continue;
+            known.push(record);
+            created.push(record);
+          }
+          if (cancelled.length + created.length > 0) {
+            await ops.putMany('careTasks', [...cancelled, ...created]);
+          }
+          return {
+            applied: true,
+            created: created.map(cloneRecord),
+            cancelled: cancelled.map(cloneRecord),
+          };
+        });
+      },
+
+      async updatePending(changes) {
+        if (!Array.isArray(changes)) {
+          throw new DataError('VALIDATION', 'CareTask: changes must be an array');
+        }
+        for (const change of changes) {
+          assertIdArg('CareTask', change.id);
+          assertPatch(CARE_TASK_SPEC, change.patch);
+          assertOptionalLocalDateArg('CareTask', 'expectedDueDate', change.expectedDueDate);
+        }
+        if (changes.length === 0) return [];
+        return engine.write(['careTasks'], async (ops) => {
+          const existing = await ops.getMany(
+            'careTasks',
+            changes.map((change) => change.id),
+          );
+          const updated = new Map<string, CareTask>();
+          changes.forEach(({ id, patch, expectedDueDate }, i) => {
+            const task = existing[i];
+            if (!task || task.status !== 'pending' || updated.has(id)) return;
+            if (expectedDueDate !== undefined && task.dueDate !== expectedDueDate) return;
+            updated.set(id, applyCareTaskPatch(task, patch));
+          });
+          if (updated.size > 0) await ops.putMany('careTasks', [...updated.values()]);
+          return [...updated.values()].map(cloneRecord);
+        });
+      },
+
+      async restorePending(id) {
+        assertIdArg('CareTask', id);
+        return engine.write(['plants', 'careTasks'], async (ops) => {
+          const task = await ops.get('careTasks', id);
+          if (!task || task.status === 'cancelled') return null;
+          const plant = await ops.get('plants', task.plantId);
+          if (!plant || plant.status !== 'active') return null;
+          if (task.stageKey !== null && task.stageKey !== plant.currentStageKey) return null;
+          if (task.status === 'pending') return cloneRecord(task);
+          const next = applyCareTaskPatch(task, {
+            status: 'pending',
+            completedAt: null,
+            autoSkipped: false,
+          });
+          await ops.put('careTasks', next);
+          return cloneRecord(next);
         });
       },
 

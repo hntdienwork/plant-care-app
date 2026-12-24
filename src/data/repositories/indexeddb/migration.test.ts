@@ -5,6 +5,7 @@ import {
   createTestClock,
   describePhoto,
   expectDataError,
+  newGenerated,
   newJournal,
   newPhotoInput,
   newPlant,
@@ -17,18 +18,22 @@ import { openIndexedDbRepositories } from './openIndexedDbRepositories';
 
 /**
  * Test migration (AC-T2-4) trên fake-indexeddb, với chuỗi migration riêng cho test:
- * version 1 thật + version 2 giả lập (thêm trường `priority` có mặc định vào CareTask và index mới).
+ * chuỗi thật + một version giả lập kế tiếp (thêm trường `priority` có mặc định vào CareTask và index mới).
  */
 
-const V2_STEP: MigrationStep = {
-  version: 2,
+/** Version hiện tại của chuỗi thật và version giả lập ngay sau nó. */
+const CURRENT = CURRENT_SCHEMA_VERSION;
+const NEXT = CURRENT_SCHEMA_VERSION + 1;
+
+const NEXT_STEP: MigrationStep = {
+  version: NEXT,
   stores: { careTasks: 'id, plantId, dueDate, priority' },
   transforms: { careTasks: (record) => ({ ...record, priority: 'normal' }) },
 };
-const CHAIN_V1 = MIGRATIONS;
-const CHAIN_V2 = [...MIGRATIONS, V2_STEP];
-const FAILING_V2: MigrationStep = {
-  ...V2_STEP,
+const CHAIN_CURRENT = MIGRATIONS;
+const CHAIN_NEXT = [...MIGRATIONS, NEXT_STEP];
+const FAILING_NEXT: MigrationStep = {
+  ...NEXT_STEP,
   transforms: {
     careTasks: () => {
       throw new Error('Lỗi giả lập trong migration');
@@ -92,117 +97,192 @@ describe('migration (AC-T2-4)', () => {
     raw.close();
   });
 
-  it('v1 lên v2 giữ nguyên mọi bản ghi và trường cũ (kể cả Blob), trường mới có mặc định, index mới dùng được', async () => {
+  it('version hiện tại lên version kế tiếp giữ nguyên mọi bản ghi và trường cũ (kể cả Blob), trường mới có mặc định, index mới dùng được', async () => {
     const e = env();
-    const v1 = await openIndexedDbRepositories({
+    const current = await openIndexedDbRepositories({
       ...e,
-      migrations: CHAIN_V1,
+      migrations: CHAIN_CURRENT,
       now: createTestClock(),
     });
-    expect(await v1.getSchemaVersion()).toBe(1);
-    const { plantId, photoIds } = await seedAllEntities(v1);
-    const before = await dumpAll(v1, plantId, photoIds);
-    await v1.close();
+    expect(await current.getSchemaVersion()).toBe(CURRENT);
+    const { plantId, photoIds } = await seedAllEntities(current);
+    const before = await dumpAll(current, plantId, photoIds);
+    await current.close();
 
-    const v2 = await openIndexedDbRepositories({ ...e, migrations: CHAIN_V2 });
-    expect(await v2.getSchemaVersion()).toBe(2);
-    const after = await dumpAll(v2, plantId, photoIds);
+    const next = await openIndexedDbRepositories({ ...e, migrations: CHAIN_NEXT });
+    expect(await next.getSchemaVersion()).toBe(NEXT);
+    const after = await dumpAll(next, plantId, photoIds);
 
     expect(after.tasks).toEqual(before.tasks.map((t) => ({ ...t, priority: 'normal' })));
     expect({ ...after, tasks: null }).toEqual({ ...before, tasks: null });
     expect(after.plants).toHaveLength(1);
     expect(after.photos).toHaveLength(2);
     expect(after.photos[0]!.blob.bytes).toHaveLength(4096);
-    await v2.close();
+    await next.close();
 
     const raw = await inspect(e);
-    expect(raw.verno).toBe(2);
+    expect(raw.verno).toBe(NEXT);
     expect(raw.table('careTasks').schema.indexes.map((i) => i.name)).toContain('priority');
     expect(await raw.table('careTasks').where('priority').equals('normal').count()).toBe(2);
     expect(await raw.table('careTasks').where('priority').equals('high').count()).toBe(0);
     raw.close();
   });
 
-  it('bước v2 throw thì mở DB lỗi MIGRATION_FAILED; mở lại bằng chuỗi v1 thì vẫn version 1, dữ liệu giữ nguyên', async () => {
+  it('bước version kế tiếp throw thì mở DB lỗi MIGRATION_FAILED; mở lại bằng chuỗi version hiện tại thì version không đổi, dữ liệu giữ nguyên', async () => {
     const e = env();
-    const v1 = await openIndexedDbRepositories({
+    const current = await openIndexedDbRepositories({
       ...e,
-      migrations: CHAIN_V1,
+      migrations: CHAIN_CURRENT,
       now: createTestClock(),
     });
-    const { plantId, photoIds } = await seedAllEntities(v1);
-    const before = await dumpAll(v1, plantId, photoIds);
-    await v1.close();
+    const { plantId, photoIds } = await seedAllEntities(current);
+    const before = await dumpAll(current, plantId, photoIds);
+    await current.close();
 
     await expectDataError(
-      openIndexedDbRepositories({ ...e, migrations: [...MIGRATIONS, FAILING_V2] }),
+      openIndexedDbRepositories({ ...e, migrations: [...MIGRATIONS, FAILING_NEXT] }),
       'MIGRATION_FAILED',
     );
 
-    const again = await openIndexedDbRepositories({ ...e, migrations: CHAIN_V1 });
-    expect(await again.getSchemaVersion()).toBe(1);
+    const again = await openIndexedDbRepositories({ ...e, migrations: CHAIN_CURRENT });
+    expect(await again.getSchemaVersion()).toBe(CURRENT);
     expect(await dumpAll(again, plantId, photoIds)).toEqual(before);
     await again.close();
     const raw = await inspect(e);
-    expect(raw.verno).toBe(1);
+    expect(raw.verno).toBe(CURRENT);
     raw.close();
   });
 
-  it('DB ở v2 mở bằng app chuỗi v1 thì SCHEMA_TOO_NEW, không sửa DB; mở lại bằng v2 dữ liệu còn nguyên', async () => {
+  it('DB ở version kế tiếp mở bằng app chuỗi version hiện tại thì SCHEMA_TOO_NEW, không sửa DB; mở lại bằng version kế tiếp dữ liệu còn nguyên', async () => {
     const e = env();
-    const v2 = await openIndexedDbRepositories({
+    const next = await openIndexedDbRepositories({
       ...e,
-      migrations: CHAIN_V2,
+      migrations: CHAIN_NEXT,
       now: createTestClock(),
     });
-    expect(await v2.getSchemaVersion()).toBe(2);
-    const { plantId, photoIds } = await seedAllEntities(v2);
-    const before = await dumpAll(v2, plantId, photoIds);
-    await v2.close();
+    expect(await next.getSchemaVersion()).toBe(NEXT);
+    const { plantId, photoIds } = await seedAllEntities(next);
+    const before = await dumpAll(next, plantId, photoIds);
+    await next.close();
 
     await expectDataError(
-      openIndexedDbRepositories({ ...e, migrations: CHAIN_V1 }),
+      openIndexedDbRepositories({ ...e, migrations: CHAIN_CURRENT }),
       'SCHEMA_TOO_NEW',
     );
 
     const raw = await inspect(e);
-    expect(raw.verno).toBe(2);
+    expect(raw.verno).toBe(NEXT);
     raw.close();
 
-    const reopened = await openIndexedDbRepositories({ ...e, migrations: CHAIN_V2 });
-    expect(await reopened.getSchemaVersion()).toBe(2);
+    const reopened = await openIndexedDbRepositories({ ...e, migrations: CHAIN_NEXT });
+    expect(await reopened.getSchemaVersion()).toBe(NEXT);
     expect(await dumpAll(reopened, plantId, photoIds)).toEqual(before);
     await reopened.close();
   });
 
-  it('DB v2 đã bỏ một index của v1: app v1 vẫn báo SCHEMA_TOO_NEW và không "vá" lại schema', async () => {
+  it('DB version kế tiếp đã bỏ một index của version hiện tại: app version hiện tại vẫn báo SCHEMA_TOO_NEW và không "vá" lại schema', async () => {
     const e = env();
-    const dropIndex: MigrationStep = { version: 2, stores: { careTasks: 'id, plantId' } };
-    const v2 = await openIndexedDbRepositories({ ...e, migrations: [...MIGRATIONS, dropIndex] });
-    await v2.close();
+    const dropIndex: MigrationStep = { version: NEXT, stores: { careTasks: 'id, plantId' } };
+    const next = await openIndexedDbRepositories({ ...e, migrations: [...MIGRATIONS, dropIndex] });
+    await next.close();
 
     await expectDataError(
-      openIndexedDbRepositories({ ...e, migrations: CHAIN_V1 }),
+      openIndexedDbRepositories({ ...e, migrations: CHAIN_CURRENT }),
       'SCHEMA_TOO_NEW',
     );
 
     const raw = await inspect(e);
-    expect(raw.verno).toBe(2);
+    expect(raw.verno).toBe(NEXT);
     expect(raw.table('careTasks').schema.indexes.map((i) => i.name)).not.toContain('dueDate');
     raw.close();
   });
 
-  it('tab khác nâng cấp: kết nối v1 (A) tự đóng và gọi onVersionChange, kết nối v2 (B) mở được', async () => {
+  it('tab khác nâng cấp: kết nối version hiện tại (A) tự đóng và gọi onVersionChange, kết nối version kế tiếp (B) mở được', async () => {
     const e = env();
     const onVersionChange = vi.fn();
-    const a = await openIndexedDbRepositories({ ...e, migrations: CHAIN_V1, onVersionChange });
+    const a = await openIndexedDbRepositories({ ...e, migrations: CHAIN_CURRENT, onVersionChange });
     const plant = await a.plants.create(newPlant());
 
-    const b = await openIndexedDbRepositories({ ...e, migrations: CHAIN_V2, openTimeoutMs: 2000 });
-    expect(await b.getSchemaVersion()).toBe(2);
+    const b = await openIndexedDbRepositories({
+      ...e,
+      migrations: CHAIN_NEXT,
+      openTimeoutMs: 2000,
+    });
+    expect(await b.getSchemaVersion()).toBe(NEXT);
     expect(onVersionChange).toHaveBeenCalledTimes(1);
     expect(await b.plants.getById(plant.id)).toEqual(plant);
     await expectDataError(a.plants.list(), 'STORAGE_UNAVAILABLE');
+    await b.close();
+  });
+});
+
+describe('migration thật version 1 lên 2 (AC-T6-9a)', () => {
+  it('CareTask cũ có thêm occurrenceDate = null, autoSkipped = false; mọi dữ liệu khác giữ nguyên', async () => {
+    const e = env();
+    const v1 = await openIndexedDbRepositories({
+      ...e,
+      migrations: MIGRATIONS.slice(0, 1),
+      now: createTestClock(),
+    });
+    const { plantId, photoIds } = await seedAllEntities(v1);
+    expect(await v1.getSchemaVersion()).toBe(1);
+    await v1.close();
+
+    // Bản ghi đúng như app version 1 đã lưu: chưa có 2 trường mới.
+    const raw = await inspect(e);
+    const oldTasks = (await raw.table('careTasks').toArray()).map((task) => {
+      const old = { ...task };
+      delete old.occurrenceDate;
+      delete old.autoSkipped;
+      return old;
+    });
+    await raw.table('careTasks').bulkPut(oldTasks);
+    expect(Object.keys((await raw.table('careTasks').toArray())[0])).not.toContain('autoSkipped');
+    const readRaw = async (db: Dexie) => ({
+      plants: await db.table('plants').toArray(),
+      stageHistory: await db.table('stageHistory').toArray(),
+      journal: await db.table('journal').toArray(),
+      settings: await db.table('settings').toArray(),
+      photos: await Promise.all((await db.table('photos').toArray()).map(describePhoto)),
+    });
+    const before = await readRaw(raw);
+    raw.close();
+
+    const v2 = await openIndexedDbRepositories({ ...e, migrations: MIGRATIONS.slice(0, 2) });
+    expect(await v2.getSchemaVersion()).toBe(2);
+    const after = await dumpAll(v2, plantId, photoIds);
+    await v2.close();
+
+    expect(after.tasks).toHaveLength(2);
+    const byId = (a: { id: string }, b: { id: string }) => (a.id < b.id ? -1 : 1);
+    expect([...after.tasks].sort(byId)).toEqual(
+      oldTasks.map((t) => ({ ...t, occurrenceDate: null, autoSkipped: false })).sort(byId),
+    );
+    const migrated = await inspect(e);
+    expect(await readRaw(migrated)).toEqual(before);
+    migrated.close();
+  });
+});
+
+describe('ghi lịch từ 2 kết nối cùng một DB (AC-T6-9b)', () => {
+  it('hai kết nối gọi applyGenerated song song: chỉ có 1 bộ việc', async () => {
+    const e = env();
+    const a = await openIndexedDbRepositories(e);
+    const b = await openIndexedDbRepositories(e);
+    const plant = await a.plants.create(newPlant());
+    const input = {
+      plantId: plant.id,
+      stageKey: plant.currentStageKey,
+      tasks: [
+        newGenerated({ occurrenceDate: '2026-12-10' }),
+        newGenerated({ occurrenceDate: '2026-12-11' }),
+        newGenerated({ templateId: 'mot-lan', uniqueBy: 'template' }),
+      ],
+    };
+    await Promise.all([a, b, a, b].map((repos) => repos.careTasks.applyGenerated(input)));
+    expect(await a.careTasks.listByPlant(plant.id)).toHaveLength(3);
+    expect(await b.careTasks.listByPlant(plant.id)).toHaveLength(3);
+    await a.close();
     await b.close();
   });
 });

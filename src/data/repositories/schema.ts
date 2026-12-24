@@ -12,7 +12,7 @@
 export const DB_NAME = 'vuon-nha';
 
 /** Một con số duy nhất cho: version DB, Meta.schemaVersion, schemaVersion của file sao lưu (T8). */
-export const CURRENT_SCHEMA_VERSION = 1;
+export const CURRENT_SCHEMA_VERSION = 2;
 
 /** Tên các bảng lưu dữ liệu người dùng. `meta` là bảng nội bộ. */
 export const USER_TABLES = [
@@ -54,6 +54,14 @@ export const MIGRATIONS: readonly MigrationStep[] = [
       photos: 'id',
       settings: 'id',
       meta: 'key',
+    },
+  },
+  {
+    // T6: ngày gốc theo lịch và cờ "app tự bỏ qua" của CareTask. Chỉ thêm trường, không đổi index.
+    version: 2,
+    stores: {},
+    transforms: {
+      careTasks: (record) => ({ ...record, occurrenceDate: null, autoSkipped: false }),
     },
   },
 ];
