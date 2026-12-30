@@ -14,6 +14,7 @@ import {
   type Settings,
 } from '../../data';
 import { nowIsoString, todayLocalDate } from '../../lib/today';
+import { clearReminderDismissal } from './local-flags';
 
 /** FR-1: ngày theo giờ thiết bị. */
 export function backupFileName(now: Date): string {
@@ -74,9 +75,10 @@ export async function restoreBackup(
   await repos.backup.replaceAll({ ...snapshot, settings });
 }
 
-/** FR-18: xoá mọi dữ liệu người dùng, giữ DB. */
+/** FR-18: xoá mọi dữ liệu người dùng (giữ DB) và trạng thái tắt banner nhắc sao lưu. */
 export async function clearAllData(repos: DataRepositories): Promise<void> {
   await repos.backup.clearAll();
+  clearReminderDismissal();
 }
 
 const CLEAR_WORDS: readonly string[] = ['XOÁ', 'XÓA', 'XOA'];

@@ -15,6 +15,7 @@ import {
   type NewUserPlant,
 } from '../data';
 import { addDays } from '../domain/local-date';
+import { clearReminderDismissal } from '../features/backup/local-flags';
 import { ScheduleProvider } from '../features/schedule/ScheduleProvider';
 import { TodayPage } from './TodayPage';
 
@@ -409,5 +410,68 @@ describe('AC-T6-7b: hộp thoại Thêm việc', () => {
         dueDate: H,
       },
     ]);
+  });
+});
+
+describe('T8: nhắc sao lưu (AC-T8-7)', () => {
+  beforeEach(clearReminderDismissal);
+  const banner = () => document.querySelector<HTMLElement>('[data-backup-reminder]');
+  const remind = async (lastBackupAt: string | null, today = H) => {
+    vi.setSystemTime(new Date(`${today}T09:00:00`));
+    const repos = createInMemoryRepositories();
+    await repos.plants.create(plantInput({ status: 'dead', endedOn: H }));
+    if (lastBackupAt) await repos.settings.update({ lastBackupAt });
+    await renderToday(repos);
+    return repos;
+  };
+
+  it('chỉ có cây đã kết thúc, chưa sao lưu: có banner; Để sau thì ẩn, focus về h1, 7 ngày sau hiện lại', async () => {
+    await remind(null);
+    await waitFor(() => expect(banner()).not.toBeNull());
+    expect(banner()!.textContent).toContain('Bạn chưa sao lưu dữ liệu lần nào.');
+    expect(within(banner()!).getByRole('link', { name: 'Sao lưu ngay' }).getAttribute('href')).toBe(
+      '/settings',
+    );
+    await press(within(banner()!).getByRole('button', { name: 'Để sau' }));
+    expect(banner()).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
+    for (const [days, shown] of [
+      [6, false],
+      [7, true],
+    ] as const) {
+      cleanup();
+      await remind(null, addDays(H, days));
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      });
+      expect(banner() !== null).toBe(shown);
+    }
+  });
+
+  it('nêu số ngày kể từ lần sao lưu gần nhất', async () => {
+    await remind(new Date(2026, 11, 5, 23, 59).toISOString());
+    await waitFor(() => expect(banner()).not.toBeNull());
+    expect(banner()!.textContent).toContain('Lần sao lưu gần nhất đã 15 ngày trước.');
+  });
+
+  it('AC-T8-7c: localStorage ném lỗi: vẫn tắt được trong phiên, vào lại trang không hiện', async () => {
+    const fail = () => {
+      throw new DOMException('x', 'SecurityError');
+    };
+    vi.stubGlobal('localStorage', { getItem: fail, setItem: fail, removeItem: fail });
+    try {
+      const repos = await remind(null);
+      await waitFor(() => expect(banner()).not.toBeNull());
+      await press(within(banner()!).getByRole('button', { name: 'Để sau' }));
+      expect(banner()).toBeNull();
+      cleanup();
+      await renderToday(repos);
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      });
+      expect(banner()).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
