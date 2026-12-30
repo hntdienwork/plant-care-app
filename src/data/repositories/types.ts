@@ -104,6 +104,17 @@ type Immutable = 'id' | 'createdAt' | 'updatedAt';
 export type NewUserPlant = Omit<UserPlant, Immutable>;
 export type UserPlantPatch = Partial<NewUserPlant>;
 
+/** Chuyển giai đoạn (T8). */
+export interface PlantStageTransition {
+  /** Giai đoạn nơi gọi đã thấy. Cây không còn ở giai đoạn này thì lỗi STAGE_CHANGED. */
+  fromStageKey: string;
+  toStageKey: string;
+  /** Ngày chuyển. */
+  date: LocalDate;
+  /** Việc pending của giai đoạn cũ được trả lời xong (R4): thành 'done' thay vì 'cancelled'. */
+  completeTaskId?: Uuid;
+}
+
 export type NewStageHistory = Omit<StageHistory, Immutable>;
 export type StageHistoryPatch = Partial<Omit<NewStageHistory, 'plantId'>>;
 
@@ -178,6 +189,12 @@ export interface PlantRepository {
   /** Thứ tự: createdAt tăng dần, rồi id. */
   list(filter?: { status?: PlantStatus[] }): Promise<UserPlant[]>;
   update(id: Uuid, patch: UserPlantPatch): Promise<UserPlant>;
+  /**
+   * T8: chuyển giai đoạn trong MỘT transaction, chỉ khi cây còn active và còn ở `fromStageKey`. Đóng MỌI
+   * StageHistory đang mở (`exitedOn` = `date`, không trước `enteredOn`), thêm dòng mới, đổi việc pending của giai đoạn
+   * cũ thành cancelled. Lỗi thì không ghi gì: NOT_FOUND, PLANT_NOT_ACTIVE, STAGE_CHANGED.
+   */
+  transitionStage(id: Uuid, transition: PlantStageTransition): Promise<UserPlant>;
   /** Xoá kèm dữ liệu con (R8) và ảnh không còn tham chiếu, trong một transaction. */
   delete(id: Uuid): Promise<void>;
 }

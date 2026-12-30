@@ -130,10 +130,12 @@ describe('AC-T5-6a/6c: transitionStage (R3)', () => {
     expect(history.map((h) => [h.stageKey, h.enteredOn, h.exitedOn])).toEqual([['b', D, null]]);
   });
 
-  it('lỗi lưu ở bước cuối: hoàn tác, dữ liệu như trước', async () => {
+  it('lỗi lưu: ném lại lỗi gốc, dữ liệu như trước', async () => {
     const { repos, plant } = await seedTransitionCase();
     const before = await snapshot(repos, plant.id);
-    vi.spyOn(repos.plants, 'update').mockRejectedValueOnce(new DataError('QUOTA_EXCEEDED', 'x'));
+    vi.spyOn(repos.plants, 'transitionStage').mockRejectedValueOnce(
+      new DataError('QUOTA_EXCEEDED', 'x'),
+    );
     await expect(transitionStage(repos, plant.id, STAGES, D)).rejects.toMatchObject({
       code: 'QUOTA_EXCEEDED',
     });
@@ -231,6 +233,68 @@ describe('T6: createPlant và transitionStage tạo lịch khi biết loại câ
     expect(await checks(repos, plant.id)).toEqual([[first!.key, 'stage-check', 'cancelled']]);
     await syncPlantSchedule(repos, moved, ot, D);
     expect(await checks(repos, plant.id)).toContainEqual([second!.key, 'stage-check', 'pending']);
+  });
+});
+
+describe('T8 (AC-T8-10b, AC-T8-10c): hai tab bấm trùng và dòng lịch sử lạ', () => {
+  const ot = listPlants().find((p) => p.slug === 'ot')!;
+  const [first, second] = ot.stages;
+
+  it.each([
+    ['có expectedStageKey', { species: ot, expectedStageKey: first!.key }],
+    ['không có expectedStageKey', { species: ot }],
+  ])(
+    'hai lần chuyển đồng thời, %s: bên thua nhận stale, không có việc trùng',
+    async (_l, options) => {
+      const repos = createInMemoryRepositories();
+      const plant = await createPlant(
+        repos,
+        {
+          speciesSlug: 'ot',
+          name: 'Cây',
+          startDate: D,
+          plantingMethod: ot.plantingMethods[0]!.key,
+          location: null,
+          currentStageKey: first!.key,
+          stageEnteredOn: D,
+          photo: null,
+        },
+        { species: ot, today: D },
+      );
+      const results = await Promise.allSettled([
+        transitionStage(repos, plant.id, ot.stages, D, options),
+        transitionStage(repos, plant.id, ot.stages, D, options),
+      ]);
+      expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+      const lost = results.find((r) => r.status === 'rejected')!.reason as unknown;
+      expect(lost).toBeInstanceOf(PlantActionRefusedError);
+      expect((lost as PlantActionRefusedError).reason).toBe('stale');
+      const after = await snapshot(repos, plant.id);
+      expect(after.plant!.currentStageKey).toBe(second!.key);
+      expect(after.history.filter((h) => h.exitedOn === null)).toHaveLength(1);
+      expect(after.tasks.map((t) => [t.stageKey, t.status]).sort()).toEqual(
+        [
+          [first!.key, 'cancelled'],
+          [second!.key, 'pending'],
+        ].sort(),
+      );
+    },
+  );
+
+  it('cây có 2 dòng đang mở, một dòng vào sau hôm nay: chuyển còn 1 dòng mở, kết thúc còn 0', async () => {
+    const { repos, plant } = await seedTransitionCase();
+    const odd = { plantId: plant.id, stageKey: 'a', enteredOn: '2026-12-30', exitedOn: null };
+    const open = async () =>
+      (await repos.stageHistory.listByPlant(plant.id)).filter((h) => h.exitedOn === null);
+    await repos.stageHistory.create(odd);
+    expect(await open()).toHaveLength(2);
+    await transitionStage(repos, plant.id, STAGES, D);
+    expect((await open()).map((h) => h.stageKey)).toEqual(['b']);
+
+    const extra = await repos.stageHistory.create(odd);
+    await endPlant(repos, plant.id, 'dead', null, D);
+    expect(await open()).toEqual([]);
+    expect((await repos.stageHistory.getById(extra.id))!.exitedOn).toBe('2026-12-30');
   });
 });
 

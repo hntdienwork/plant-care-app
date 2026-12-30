@@ -6,6 +6,7 @@ export type DataErrorCode =
   | 'REFERENCED'
   | 'PLANT_NOT_ACTIVE'
   | 'PHOTOS_GONE'
+  | 'STAGE_CHANGED'
   | 'QUOTA_EXCEEDED'
   | 'STORAGE_UNAVAILABLE'
   | 'SCHEMA_TOO_NEW'

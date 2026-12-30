@@ -245,6 +245,66 @@ export function createRepositories(
         });
       },
 
+      async transitionStage(id, { fromStageKey, toStageKey, date, completeTaskId }) {
+        assertIdArg('UserPlant', id);
+        return engine.write(['plants', 'stageHistory', 'careTasks'], async (ops) => {
+          const plant = await ops.get('plants', id);
+          if (!plant) throw notFound('UserPlant', id);
+          if (plant.status !== 'active') {
+            throw new DataError('PLANT_NOT_ACTIVE', `UserPlant ${id} is not active`);
+          }
+          if (plant.currentStageKey !== fromStageKey) {
+            throw new DataError('STAGE_CHANGED', `UserPlant ${id} is no longer in the given stage`);
+          }
+          const tasks = (await ops.where('careTasks', 'plantId', id))
+            .filter((task) => task.status === 'pending' && task.stageKey === fromStageKey)
+            .map((task) =>
+              applyCareTaskPatch(
+                task,
+                task.id === completeTaskId
+                  ? { status: 'done', completedAt: nowIso() }
+                  : { status: 'cancelled' },
+              ),
+            );
+          if (tasks.length > 0) await ops.putMany('careTasks', tasks);
+
+          const open = (await ops.where('stageHistory', 'plantId', id)).filter(
+            (row) => row.exitedOn === null,
+          );
+          for (const row of open) {
+            const closed: StageHistory = {
+              ...row,
+              exitedOn: date > row.enteredOn ? date : row.enteredOn,
+              updatedAt: nextUpdatedAt(row.updatedAt),
+            };
+            assertRecord(STAGE_HISTORY_SPEC, closed);
+            await ops.put('stageHistory', closed);
+          }
+          const t = nowIso();
+          const entered: StageHistory = {
+            id: newId(),
+            createdAt: t,
+            updatedAt: t,
+            plantId: id,
+            stageKey: toStageKey,
+            enteredOn: date,
+            exitedOn: null,
+          };
+          assertRecord(STAGE_HISTORY_SPEC, entered);
+          await ops.put('stageHistory', entered);
+
+          const next: UserPlant = {
+            ...plant,
+            currentStageKey: toStageKey,
+            stageEnteredOn: date,
+            updatedAt: nextUpdatedAt(plant.updatedAt),
+          };
+          assertRecord(PLANT_SPEC, next);
+          await ops.put('plants', next);
+          return cloneRecord(next);
+        });
+      },
+
       async delete(id) {
         assertIdArg('UserPlant', id);
         // R8: một transaction bao mọi bảng liên quan. Lỗi ở bất kỳ bước nào thì không xoá gì.

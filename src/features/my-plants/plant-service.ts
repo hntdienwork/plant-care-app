@@ -2,8 +2,8 @@
  * Dịch vụ "cây của tôi" (T5): tạo, chuyển giai đoạn (R3), kết thúc (R7), xoá (R8), sửa.
  * Chỉ dùng repository qua entry công khai `src/data` (A1). Quy tắc tính nằm ở `src/domain` (A3).
  *
- * Repository không có transaction nhiều bảng (RR2), nên thao tác nhiều bước ghi theo thứ tự an toàn và khi lỗi
- * thì tự dọn/hoàn tác phần đã ghi (best effort), rồi ném lại lỗi gốc để UI báo.
+ * Chuyển giai đoạn và xoá là một transaction của repository (T8). Tạo và kết thúc cây còn là nhiều transaction, nên
+ * ghi theo thứ tự an toàn và khi lỗi thì tự dọn/hoàn tác phần đã ghi (best effort), rồi ném lại lỗi gốc để UI báo.
  *
  * T6: nơi gọi truyền loại cây thì `createPlant` và `transitionStage` tạo luôn lịch việc. Tạo lịch lỗi không làm
  * hỏng thao tác chính, lần đồng bộ sau tự bù (Q12).
@@ -24,7 +24,6 @@ import {
   type TransitionRefusal,
 } from '../../domain/plant-lifecycle';
 import type { ScheduleSpeciesLike } from '../../domain/care-schedule';
-import { nowIsoString } from '../../lib/today';
 import { syncPlantSchedule } from '../schedule/schedule-service';
 
 type RefusalReason =
@@ -137,7 +136,7 @@ async function getPlantOrThrow(repos: DataRepositories, plantId: string): Promis
   return plant;
 }
 
-/** Huỷ (hoặc hoàn thành) việc còn pending, đóng StageHistory, có hoàn tác khi bước sau lỗi. */
+/** Huỷ việc còn pending, đóng StageHistory, có hoàn tác khi bước sau lỗi. */
 async function applyCancelAndClose(
   repos: DataRepositories,
   taskChanges: ReadonlyArray<{ id: string; patch: CareTaskPatch }>,
@@ -155,7 +154,9 @@ async function applyCancelAndClose(
     );
   }
   for (const history of closeHistory) {
-    await repos.stageHistory.update(history.id, { exitedOn: today });
+    // Dòng lạ có ngày vào sau hôm nay không được chặn việc kết thúc cây (FR-36 của T8).
+    const exitedOn = today > history.enteredOn ? today : history.enteredOn;
+    await repos.stageHistory.update(history.id, { exitedOn });
     compensations.push(() => repos.stageHistory.update(history.id, { exitedOn: null }));
   }
 }
@@ -191,30 +192,22 @@ export async function transitionStage(
   ) {
     throw new PlantActionRefusedError('stale');
   }
-  const [tasks, history] = await Promise.all([
-    repos.careTasks.listByPlant(plantId),
-    repos.stageHistory.listByPlant(plantId),
-  ]);
-  const plan = planStageTransition({ plant, stages, tasks, history, today });
+  // Việc cần huỷ và dòng lịch sử cần đóng do repository đọc lại trong transaction, ở đây chỉ cần giai đoạn kế tiếp.
+  const plan = planStageTransition({ plant, stages, tasks: [], history: [], today });
   if (!plan.ok) throw new PlantActionRefusedError(plan.reason);
 
-  const taskChanges = plan.cancelTaskIds.map((id) => ({
-    id,
-    patch:
-      id === options.completeTaskId
-        ? ({ status: 'done', completedAt: nowIsoString() } satisfies CareTaskPatch)
-        : CANCELLED,
-  }));
-  const compensations: Array<() => Promise<unknown>> = [];
   let updated: UserPlant;
   try {
-    const toClose = history.filter((h) => plan.closeHistoryIds.includes(h.id));
-    await applyCancelAndClose(repos, taskChanges, toClose, today, compensations);
-    const created = await repos.stageHistory.create({ plantId, ...plan.newHistory });
-    compensations.push(() => repos.stageHistory.delete(created.id));
-    updated = await repos.plants.update(plantId, plan.plantPatch);
+    updated = await repos.plants.transitionStage(plantId, {
+      fromStageKey: plan.fromStageKey,
+      toStageKey: plan.toStageKey,
+      date: today,
+      ...(options.completeTaskId === undefined ? {} : { completeTaskId: options.completeTaskId }),
+    });
   } catch (error) {
-    await runCompensations(compensations);
+    // Cây đổi ở nơi khác giữa lúc đọc và lúc ghi.
+    if (isDataError(error, 'STAGE_CHANGED')) throw new PlantActionRefusedError('stale');
+    if (isDataError(error, 'PLANT_NOT_ACTIVE')) throw new PlantActionRefusedError('not-active');
     throw error;
   }
   await createScheduleBestEffort(repos, updated, options.species, today);
