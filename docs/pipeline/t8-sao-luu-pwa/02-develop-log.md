@@ -1,6 +1,6 @@
 # Develop log T8 - Phần 1 (bước 1 đến 4)
 
-Nhánh: `feature/t8-sao-luu-pwa`. Phân tích: `01-phan-tich.md`. Phần này gồm FR-1 đến FR-24, FR-35 đến FR-37, AC nhóm A, B, C, D, G và phần liên quan của H. **Chưa làm:** FR-25 đến FR-34, AC nhóm E, F, bộ test [P], hướng dẫn cài app trong Cài đặt, README (bước 6).
+Nhánh: `feature/t8-sao-luu-pwa`. Phân tích: `01-phan-tich.md`. Phần này gồm FR-1 đến FR-24, FR-35 đến FR-37, AC nhóm A, B, C, D, G và phần liên quan của H. **Để lại cho phần 2 (đã làm, xem cuối file):** FR-25 đến FR-34, AC nhóm E, F, bộ test [P], hướng dẫn cài app trong Cài đặt, README (bước 6).
 
 ## 0. Cảnh báo / điểm cần review chú ý
 
@@ -82,3 +82,99 @@ Nhánh: `feature/t8-sao-luu-pwa`. Phân tích: `01-phan-tich.md`. Phần này g�
 - Câu dung lượng đã ghi "gồm cả phần lưu để mở app khi mất mạng", chỉ đúng khi có SW.
 - `index` còn cách ngưỡng 500 kB khoảng 304 kB.
 - Tiện ích có sẵn cho bộ [P]: `dumpStore` ở `tests/e2e/t8-helpers.ts` đọc IndexedDB thuần và băm ảnh, không cần hook.
+
+---
+
+# Phần 2 (bước 5 và 6)
+
+Gồm FR-25 đến FR-34, hướng dẫn cài app, bộ test [P], AC nhóm E, F, phần còn lại của H, hai README. Sau phần này không còn FR nào của T8 chưa làm. Việc còn lại là thử tay ở mục 2.5.
+
+## 2.0. Cảnh báo / điểm cần review chú ý
+
+1. **`getInstallabilityErrors` chỉ có giá trị với Chromium đầy đủ.** Chi tiết ở mục 2.3.
+2. **Tự mở lại trang đang tải dở (ngoài đặc tả):** tab đang tải bằng `index.html` cũ đúng lúc bản mới kích hoạt sẽ xin file JS đã mất và trắng trang. SW mở lại trang đó khi mạng cũng không còn file. Tab đã tải xong không xin thêm JS/CSS nên không bị ảnh hưởng. Mới kiểm bằng trình duyệt giả (`service-worker.test.ts`), chưa dựng được đúng thời điểm trong Chromium.
+3. **Dọn kho file cũ có thể trễ một lần:** nếu lúc kích hoạt đang có bản mới hơn nữa đang cài hoặc đang chờ thì chưa xoá gì, để không xoá nhầm kho của bản đó. Lần kích hoạt sau sẽ dọn.
+4. **Mọi màn lỗi khởi động** đều dùng nút theo FR-32, không chỉ hai màn nêu trong đặc tả. Vì vậy nút có thể mất tới 5 giây khi mạng chậm, trong lúc đó hiện "Đang tải lại...".
+5. **"App đã được cập nhật ở tab khác"** không có nút ẩn, đúng FR-31.4. Thông báo nằm trong luồng trang, dính ở đầu màn hình, nên không che nút nào ở cuối trang.
+6. **Lần đầu mở app tải file hai lần** (trang tải, rồi SW tải lại để bỏ qua cache HTTP), thêm khoảng 180 kB nén.
+
+## 2.1. Đã làm
+
+| Commit | FR | Nội dung |
+|---|---|---|
+| `3a48d34` | 25-28, 33, 34 | Manifest, 4 icon PNG, `tools/pwa/` (mẫu SW, plugin sinh `sw.js`, bản tự gỡ, vẽ icon), `vercel.json` |
+| `75ce0af` | 29-32, 4.7 | `src/features/pwa/app-updater.ts`, `UpdateBanner.tsx`, nút ở `BootScreens.tsx`, `InstallGuide.tsx`, `tests/pwa/` |
+| `79160c4` | bước 6 | README gốc và README tầng dữ liệu |
+
+**Q1 giữ nguyên.** `npm view vite-plugin-pwa` cho bản 2.0.0, peer `vite` có `^8.0.0`, nên plugin dùng được với Vite 8. Vẫn tự viết SW vì các lý do còn lại của Q1, không thêm dependency.
+
+**Các race đã xử lý trong SW**
+
+| Tình huống | Cách xử lý |
+|---|---|
+| Lần cài đầu | SW nhận quản lý trang (`claim`), trang bỏ qua `controllerchange` khi trước đó chưa có SW |
+| SW chờ sẵn khi mở app | Đọc `registration.waiting` ngay sau khi đăng ký |
+| Bản đang chờ bị bản mới hơn thay | Kích hoạt bản mới hơn |
+| Tải lại đúng một lần | Cờ một lần, giới hạn 5 giây, chỉ tab bấm nút mới tải lại |
+| Deploy chen giữa lúc cài | `index.html` trỏ tới file ngoài danh sách thì cài thất bại |
+| Deploy lại đúng bản đang chạy, cài lỗi | Không xoá kho đang được dùng |
+| Cache HTTP cũ, response đã chuyển hướng | `cache: 'reload'`; bọc lại response trước khi lưu |
+
+## 2.2. AC và bằng chứng
+
+| AC | Bằng chứng |
+|---|---|
+| 8a | `tools/pwa/manifest.test.ts` |
+| 8b | `tests/pwa/installability.spec.ts`, có đối chứng (mục 2.3) |
+| 8c, 9d, 13 [P] | `tests/pwa/offline.spec.ts`. Khôi phục khi mất mạng cũng được kiểm |
+| 8d | **Chưa kiểm, chờ anh Dien** |
+| 8e | `tools/pwa/service-worker.test.ts`; danh sách thật trong trình duyệt: `offline.spec.ts` |
+| 8f | `offline.spec.ts` (lần cài đầu, 404 và HTML), `update.spec.ts` (bản cũ vẫn phục vụ) |
+| 8g | `src/vercel-config.test.ts` |
+| 9a, 9b, 9c, 9f, 12 (thông báo bản mới) | `tests/pwa/update.spec.ts` |
+| 9e | [P] `update.spec.ts` (có và chưa có SW chờ); [U] `app-updater.test.ts` |
+| RR1 | `update.spec.ts`: bản tự gỡ xoá SW và kho file, dữ liệu còn nguyên, cài lại được |
+| 14 | Diff `schema.ts`, `src/content`, `docs/content-sources.md`, `package-lock.json` rỗng. `package.json` chỉ đổi `scripts` |
+| 15 | Phần 2 chỉ sửa test cũ `vercel-config.test.ts` (có trong bảng mục 6) |
+
+**Thử làm hỏng mã để kiểm test (đã trả lại):**
+- Bỏ `cache: 'reload'`: 9b fail.
+- Bỏ bọc response đã chuyển hướng: 9b fail.
+- Nút chỉ tải lại mà không kích hoạt SW: 5 test fail (9b, 9c, 9e, FR-32, 12), 4 test còn lại của `update.spec.ts` pass.
+
+Bộ [P] chạy lặp 4 lần: 64/64 pass.
+
+## 2.3. Đối chứng `Page.getInstallabilityErrors` (AC-T8-8b)
+
+Hồ sơ trên đĩa, cùng một cách kiểm, chạy thật trong container:
+
+| Trình duyệt | Manifest thật | Manifest thiếu icon |
+|---|---|---|
+| Headless shell (mặc định của Playwright) | rỗng | rỗng, **đối chứng không đạt** |
+| `channel: 'chromium'` (Chromium đầy đủ, không cửa sổ) | rỗng | `manifest-missing-suitable-icon`, `no-acceptable-icon` |
+
+Vì vậy test 8b dùng `channel: 'chromium'` và giữ ca đối chứng. `getAppManifest` không báo lỗi. Kết luận 8b: đạt.
+
+## 2.4. Lệnh đã chạy (mục 9)
+
+| Lệnh | Kết quả |
+|---|---|
+| `npm run lint`, `format:check`, `typecheck` | Pass |
+| `npm test` | 62 file, 1238 test pass |
+| `npm run test:e2e` | Bộ cũ: 695 passed, 22 skipped, 0 failed (5,9 phút). Bộ PWA: 16 passed (18 giây) |
+| `npm run build` | Pass, không cảnh báo chunk (index 200,84 kB, vendor 379,62 kB) |
+| `grep -rl "__PLANT_CARE_E2E__" dist/` | exit=1, không có hook |
+
+22 skipped giống phần 1.
+
+## 2.5. Chưa kiểm
+
+- Bảng 6.1 (Chrome Android, Safari iOS): **chưa kiểm, chờ anh Dien**, phải điền trước khi phát hành v0.1.
+- Header và rewrite trên Vercel thật: test dùng server Node đọc `vercel.json`. Mẫu loại trừ `(?!...)` cần xác nhận sau khi deploy, theo dòng cuối bảng 6.1.
+- Safari và Firefox: bộ test chỉ có Chromium.
+
+## 2.6. Sai khác so với phân tích
+
+- Danh sách lưu sẵn gồm mọi file trong `dist/` (thêm `favicon.svg`, `apple-touch-icon.png`), không chỉ các nhóm nêu ở FR-27.
+- Thêm script `test:pwa` và `pwa:icons`, thêm tuỳ chọn `serviceWorkerPlugin({ remove: true })` để phát hành bản tự gỡ.
+- `npm run test:e2e -- <file>` nay chuyển tham số cho bộ PWA. Chạy riêng một file của bộ cũ: `npx playwright test <file>` (đã ghi ở README).
