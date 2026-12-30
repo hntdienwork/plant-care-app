@@ -2,6 +2,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 import { validateContentPlugin } from './tools/content/vite-plugin-validate-content.ts';
+import { serviceWorkerPlugin } from './tools/pwa/service-worker-plugin.ts';
 
 // Hook kiểm thử e2e (window.__PLANT_CARE_E2E__) chỉ được build vào khi VITE_E2E_HOOKS=true
 // (playwright.config.ts đặt biến này). Build thường: hằng số là false, mã hook bị loại khỏi dist/.
@@ -11,7 +12,7 @@ const e2eHooks = process.env.VITE_E2E_HOOKS === 'true';
 export default defineConfig({
   // Đường dẫn tuyệt đối từ gốc để URL sâu (vd /library/rau-den) vẫn tải được JS/CSS.
   base: '/',
-  plugins: [react(), tailwindcss(), validateContentPlugin()],
+  plugins: [react(), tailwindcss(), validateContentPlugin(), serviceWorkerPlugin()],
   build: {
     rolldownOptions: {
       output: {
