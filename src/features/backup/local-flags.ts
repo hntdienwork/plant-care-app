@@ -37,6 +37,15 @@ export function changeDataMark(): string | null {
   return write(DATA_MARK_KEY, mark) ? mark : readDataMark();
 }
 
+/**
+ * Khoá chung giữa các tab cho mỗi lần đụng tới cả kho lẫn dấu hiệu, để không tab nào thấy kho đã đổi mà dấu hiệu
+ * chưa đổi. Trình duyệt không có Web Locks thì chạy luôn, chỉ còn hở vài mili giây.
+ */
+export function withDataLock<T>(task: () => Promise<T>): Promise<T> {
+  const { locks } = navigator as { locks?: LockManager };
+  return locks ? locks.request('vuon-nha:data', task) : task();
+}
+
 /** Dùng khi `localStorage` không ghi được: chỉ nhớ tới khi tải lại trang. */
 let dismissedThisSession: string | null = null;
 

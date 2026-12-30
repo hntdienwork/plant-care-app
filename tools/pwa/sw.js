@@ -95,7 +95,7 @@ async function fromCache(path, request) {
 /**
  * Trang chỉ xin file ngoài danh sách khi nó ĐANG TẢI bằng index.html của bản cũ đúng lúc bản này kích hoạt (mã
  * không tách lười nên trang đã tải xong không xin thêm). Mạng cũng không còn file đó thì mở lại trang, nếu không
- * trang sẽ trắng. Không lặp: index.html của bản này chỉ trỏ tới file có trong danh sách.
+ * trang sẽ trắng.
  */
 async function fetchUnknownAsset(event) {
   const response = await fetch(event.request).catch(() => Response.error());
@@ -103,8 +103,13 @@ async function fetchUnknownAsset(event) {
   return response;
 }
 
+/**
+ * Chỉ mở lại khi index.html còn trong kho: bản đó chỉ trỏ tới file có trong danh sách nên không quay lại đây lần
+ * nữa. Kho đã mất thì index.html lấy từ mạng, có thể lại trỏ tới file không có, mở lại sẽ lặp mãi.
+ */
 async function reopen(clientId) {
   try {
+    if (!(await caches.match(INDEX, { cacheName: CACHE }))) return;
     const client = await clients.get(clientId);
     await client?.navigate(client.url);
   } catch {

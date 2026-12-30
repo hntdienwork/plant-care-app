@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRepositories } from '../../data';
 import { createBackup, type BackupResult } from '../../features/backup/backup-service';
+import { useDataRefresh } from '../../features/backup/data-refresh-context';
+import { useReturnFocus } from '../../features/backup/use-return-focus';
 import { canShareFile, downloadFile, shareFile } from '../../lib/share-file';
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '../my-plants/buttons';
 import { ErrorNote } from './ErrorNote';
@@ -10,17 +12,16 @@ const TOO_LARGE =
   'File lớn hơn mức app khôi phục được (300 MB). Hãy xoá bớt ảnh cũ rồi sao lưu lại.';
 
 /** FR-1 đến FR-6: tạo file sao lưu, tự tải xuống, tải lại hoặc chia sẻ. */
-export function BackupSection({ onCreated }: { onCreated: () => void }) {
+export function BackupSection() {
   const repos = useRepositories();
-  const [busy, setBusy] = useState(false);
-  const busyRef = useRef(false);
+  const { operation, run } = useDataRefresh();
+  const busy = operation === 'backup';
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  useReturnFocus(buttonRef, busy);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<BackupResult | null>(null);
 
   async function create() {
-    if (busyRef.current) return;
-    busyRef.current = true;
-    setBusy(true);
     setError(null);
     setResult(null);
     try {
@@ -28,12 +29,8 @@ export function BackupSection({ onCreated }: { onCreated: () => void }) {
       // Tải ngay cả khi người dùng đã sang trang khác: app đã tính lần này là đã sao lưu.
       downloadFile(created.file);
       setResult(created);
-      onCreated();
     } catch {
       setError('Không tạo được file sao lưu. Vui lòng thử lại.');
-    } finally {
-      busyRef.current = false;
-      setBusy(false);
     }
   }
 
@@ -54,10 +51,11 @@ export function BackupSection({ onCreated }: { onCreated: () => void }) {
         liệu. File chứa ghi chú và ảnh của bạn, hãy cất ở nơi riêng tư.
       </p>
       <button
+        ref={buttonRef}
         type="button"
         className={`mt-3 ${PRIMARY_BUTTON}`}
-        disabled={busy}
-        onClick={() => void create()}
+        disabled={operation !== null}
+        onClick={() => void run('backup', create)}
       >
         {busy ? 'Đang tạo file sao lưu...' : 'Sao lưu dữ liệu'}
       </button>

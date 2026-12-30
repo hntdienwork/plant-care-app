@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react';
 
 interface DialogProps {
   title: string;
@@ -11,6 +11,8 @@ interface DialogProps {
   role?: 'dialog' | 'alertdialog';
   /** `wide`: rộng theo khung nhìn (xem ảnh phóng to). */
   size?: 'normal' | 'wide';
+  /** Phần tử nhận focus khi mở. Mặc định là phần tử đầu tiên nhận được focus. */
+  initialFocus?: RefObject<HTMLElement | null>;
 }
 
 const FOCUSABLE =
@@ -27,11 +29,13 @@ export function Dialog({
   children,
   role = 'dialog',
   size = 'normal',
+  initialFocus,
 }: DialogProps) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   const busyRef = useRef(busy);
+  const initialFocusRef = useRef(initialFocus);
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -41,7 +45,7 @@ export function Dialog({
   useEffect(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const panel = panelRef.current;
-    const first = panel?.querySelector<HTMLElement>(FOCUSABLE);
+    const first = initialFocusRef.current?.current ?? panel?.querySelector<HTMLElement>(FOCUSABLE);
     (first ?? panel)?.focus();
 
     function onKeyDown(event: KeyboardEvent) {

@@ -14,7 +14,7 @@ import {
   type Settings,
 } from '../../data';
 import { nowIsoString, todayLocalDate } from '../../lib/today';
-import { clearReminderDismissal } from './local-flags';
+import { changeDataMark, clearReminderDismissal, readDataMark, withDataLock } from './local-flags';
 
 /** FR-1: ngày theo giờ thiết bị. */
 export function backupFileName(now: Date): string {
@@ -34,15 +34,20 @@ export async function createBackup(
   { now = new Date(), maxBytes = MAX_BACKUP_FILE_BYTES }: { now?: Date; maxBytes?: number } = {},
 ): Promise<BackupResult> {
   const exportedAt = nowIsoString(now);
-  const { blob, unreadablePhotos } = await createBackupFile(
-    await repos.backup.readAll(),
-    exportedAt,
-  );
+  const { mark, snapshot } = await withDataLock(async () => ({
+    mark: readDataMark(),
+    snapshot: await repos.backup.readAll(),
+  }));
+  const { blob, unreadablePhotos } = await createBackupFile(snapshot, exportedAt);
   const file = new File([blob], backupFileName(now), { type: blob.type });
   const tooLarge = file.size > maxBytes;
   if (!tooLarge) {
     try {
-      await repos.settings.update({ lastBackupAt: exportedAt });
+      await withDataLock(async () => {
+        // Kho đã bị thay hoặc xoá trong lúc tạo file: file này không chứa dữ liệu đang có.
+        if (readDataMark() !== mark) return;
+        await repos.settings.update({ lastBackupAt: exportedAt });
+      });
     } catch {
       // File vẫn dùng được, chỉ là app còn nhắc sao lưu (FR-5).
     }
@@ -58,7 +63,7 @@ export function backupCounts({ snapshot }: ParsedBackup): DataCounts {
   };
 }
 
-/** FR-13, FR-15: thay toàn bộ dữ liệu bằng nội dung file đã kiểm. */
+/** FR-13, FR-15, FR-19: thay toàn bộ dữ liệu bằng nội dung file đã kiểm, rồi báo các tab khác. */
 export async function restoreBackup(
   repos: DataRepositories,
   { exportedAt, snapshot }: ParsedBackup,
@@ -72,13 +77,19 @@ export async function restoreBackup(
     welcomeSeenAt: base.welcomeSeenAt ?? current.welcomeSeenAt,
     lastBackupAt: Date.parse(exportedAt) < now.getTime() ? exportedAt : nowIso,
   };
-  await repos.backup.replaceAll({ ...snapshot, settings });
+  await withDataLock(async () => {
+    await repos.backup.replaceAll({ ...snapshot, settings });
+    changeDataMark();
+  });
 }
 
-/** FR-18: xoá mọi dữ liệu người dùng (giữ DB) và trạng thái tắt banner nhắc sao lưu. */
+/** FR-18: xoá mọi dữ liệu người dùng (giữ DB) và trạng thái tắt banner nhắc sao lưu, rồi báo các tab khác. */
 export async function clearAllData(repos: DataRepositories): Promise<void> {
-  await repos.backup.clearAll();
-  clearReminderDismissal();
+  await withDataLock(async () => {
+    await repos.backup.clearAll();
+    clearReminderDismissal();
+    changeDataMark();
+  });
 }
 
 const CLEAR_WORDS: readonly string[] = ['XOÁ', 'XÓA', 'XOA'];

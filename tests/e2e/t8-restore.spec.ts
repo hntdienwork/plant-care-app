@@ -85,6 +85,24 @@ test('AC-T8-3a: tóm tắt đúng, Huỷ và Esc không đổi gì; xác nhận 
   await expect(h1(page)).toHaveText('Cây trong file');
 });
 
+test('AC-T8-12: hộp thoại khôi phục: focus đầu vào Huỷ; đóng bằng Esc, Huỷ hay file lỗi thì focus về ô chọn file', async ({
+  page,
+}) => {
+  await openSettings(page);
+  const { backup } = makeBackup();
+  for (const close of ['Escape', 'Enter']) {
+    await fileInput(page).focus();
+    await fileInput(page).setInputFiles(jsonFile(backup));
+    await expect(dialog(page).getByRole('button', { name: 'Huỷ' })).toBeFocused();
+    await page.keyboard.press(close);
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(fileInput(page)).toBeFocused();
+  }
+  await fileInput(page).setInputFiles(jsonFile('không phải JSON'));
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(fileInput(page)).toBeFocused();
+});
+
 test('AC-T8-4a: 4 loại file hỏng: đúng thông báo, kho không đổi, chọn file khác được ngay', async ({
   page,
 }) => {
@@ -252,6 +270,12 @@ test('AC-T8-12: Cài đặt và các hộp thoại: không cuộn ngang, vùng c
   const long = `${'ten-file-rat-dai'.repeat(12)}.json`;
   await fileInput(page).setInputFiles(jsonFile(makeBackup().backup as BackupJson, long));
   await expect(dialog(page)).toContainText(long);
+  // Tên file dài chỉ chiếm tối đa 2 dòng, tiêu đề vẫn trong màn hình.
+  const lines = await page.locator('[data-restore-file]').evaluate((el) => {
+    return el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight);
+  });
+  expect(Math.round(lines)).toBe(2);
+  await expect(dialog(page).getByRole('heading')).toBeInViewport({ ratio: 1 });
   await expectNoHorizontalScroll(page);
   const width = await dialog(page).evaluate((el) => [el.scrollWidth, el.clientWidth]);
   expect(width[0]).toBeLessThanOrEqual(width[1]!);

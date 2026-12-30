@@ -279,10 +279,44 @@ test('AC-T8-12: thông báo bản mới ở 3 cỡ màn hình: không cuộn nga
     }
   }
   await expect(updateBanner(other)).toContainText(AVAILABLE);
-  await checkLayout(other, ['Cập nhật', 'Để sau']);
+  await checkLayout(other, ['Cập nhật', 'Để sau, bản mới của app']);
   await updateButton(page).click();
   await expect(updateBanner(other)).toContainText(ELSEWHERE);
   await checkLayout(other, ['Tải lại']);
+});
+
+test('kho file mất và server thiếu file JS: trang không tự mở lại liên tục', async ({
+  page,
+  server,
+}) => {
+  await openApp(page);
+  await page.evaluate(async () => {
+    for (const name of await caches.keys()) await caches.delete(name);
+  });
+  server.deploy('next');
+  server.override = (path) => (path.endsWith('.js') ? { status: 404 } : null);
+  const start = server.requests.length;
+  await page.goto('/today');
+  await page.waitForTimeout(2000);
+  const requests = server.requests.slice(start);
+  expect(requests.some((path) => path.startsWith('/assets/') && path.endsWith('.js'))).toBe(true);
+  expect(requests.filter((path) => path === '/today')).toHaveLength(1);
+});
+
+test('/today có cả thông báo bản mới và nhắc sao lưu: hai nút "Để sau" khác tên truy cập', async ({
+  page,
+  server,
+}) => {
+  await openWithPlant(page);
+  await page.goto('/today');
+  server.deploy('next');
+  await checkForUpdate(page);
+  await expect(updateBanner(page)).toContainText(AVAILABLE);
+  const later = page.getByRole('button', { name: /^Để sau/ });
+  await expect(later).toHaveText(['Để sau', 'Để sau']);
+  for (const name of ['Để sau, bản mới của app', 'Để sau, nhắc sao lưu']) {
+    await expect(page.getByRole('button', { name, exact: true })).toHaveCount(1);
+  }
 });
 
 test('RR1: phát hành bản tự gỡ: SW và kho file biến mất, app chạy từ mạng, dữ liệu còn nguyên', async ({

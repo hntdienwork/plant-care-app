@@ -11,6 +11,7 @@ import { collectProblems } from './helpers';
 import { addDays } from './t5-helpers';
 import {
   backUp,
+  backupButton,
   clearAll,
   clearButton,
   dumpStore,
@@ -61,6 +62,9 @@ test('AC-T8-1a: file đúng tên, đủ trường, đúng số bản ghi và byt
   );
   const actual = photos.map((photo) => Buffer.from(photo.blob.base64, 'base64'));
   for (const bytes of expected) expect(actual.some((b) => b.equals(bytes))).toBe(true);
+
+  // Nút bị vô hiệu lúc chạy, xong thì nhận lại focus.
+  await expect(backupButton(page)).toBeFocused();
 
   // "Tải lại file" cho đúng file đó.
   const again = page.waitForEvent('download');

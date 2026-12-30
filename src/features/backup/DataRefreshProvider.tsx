@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { DataRefreshContext, type DataRefresh } from './data-refresh-context';
-import { changeDataMark, readDataMark } from './local-flags';
+import { DataRefreshContext, type DataOperation, type DataRefresh } from './data-refresh-context';
+import { readDataMark } from './local-flags';
 
 const CHANGED_ELSEWHERE = 'Dữ liệu vừa được thay đổi ở tab khác.';
 
@@ -11,6 +11,9 @@ const CHANGED_ELSEWHERE = 'Dữ liệu vừa được thay đổi ở tab khác.
 export function DataRefreshProvider({ children }: { children: ReactNode }) {
   const [epoch, setEpoch] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
+  const [operation, setOperation] = useState<DataOperation | null>(null);
+  // Bấm hai lần liền nhau thì state chưa kịp đổi, nên chặn bằng ref.
+  const runningRef = useRef(false);
   // Dấu hiệu ứng với dữ liệu đang hiện. Đọc trước khi các trang đọc kho nên không bỏ sót lần đổi nào.
   const [initialMark] = useState(readDataMark);
   const seenRef = useRef(initialMark);
@@ -42,12 +45,24 @@ export function DataRefreshProvider({ children }: { children: ReactNode }) {
       notice,
       clearNotice: () => setNotice(null),
       refresh: (message) => {
-        seenRef.current = changeDataMark();
+        seenRef.current = readDataMark();
         setNotice(message);
         setEpoch((current) => current + 1);
       },
+      operation,
+      run: async (next, task) => {
+        if (runningRef.current) return;
+        runningRef.current = true;
+        setOperation(next);
+        try {
+          await task();
+        } finally {
+          runningRef.current = false;
+          setOperation(null);
+        }
+      },
     }),
-    [notice],
+    [notice, operation],
   );
 
   return (

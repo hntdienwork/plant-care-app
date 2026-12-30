@@ -20,7 +20,7 @@ import { ErrorNote } from './ErrorNote';
 export function ClearDataSection() {
   const repos = useRepositories();
   const navigate = useNavigate();
-  const { refresh } = useDataRefresh();
+  const { refresh, operation, run } = useDataRefresh();
   const [counts, setCounts] = useState<DataCounts | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -45,12 +45,22 @@ export function ClearDataSection() {
       <p className="mt-1 text-slate-700">
         Xoá mọi cây, việc, nhật ký, ảnh và cài đặt trên máy này.
       </p>
-      <button type="button" className={`mt-3 ${DANGER_OUTLINE_BUTTON}`} onClick={() => void open()}>
+      <button
+        type="button"
+        className={`mt-3 ${DANGER_OUTLINE_BUTTON}`}
+        disabled={operation !== null}
+        onClick={() => void open()}
+      >
         Xoá toàn bộ dữ liệu
       </button>
       <ErrorNote message={error} />
       {counts && (
-        <ClearDataDialog counts={counts} onClose={() => setCounts(null)} onConfirm={confirm} />
+        <ClearDataDialog
+          counts={counts}
+          blocked={operation !== null}
+          onClose={() => setCounts(null)}
+          onConfirm={() => run('clear', confirm)}
+        />
       )}
     </section>
   );
@@ -58,18 +68,20 @@ export function ClearDataSection() {
 
 interface ClearDataDialogProps {
   counts: DataCounts;
+  /** Đang có việc khác chạy trên kho, chưa xoá được. */
+  blocked: boolean;
   onConfirm: () => Promise<void>;
   onClose: () => void;
 }
 
-function ClearDataDialog({ counts, onConfirm, onClose }: ClearDataDialogProps) {
+function ClearDataDialog({ counts, blocked, onConfirm, onClose }: ClearDataDialogProps) {
   const inputId = useId();
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function confirm() {
-    if (busy || !isClearConfirmed(text)) return;
+    if (busy || blocked || !isClearConfirmed(text)) return;
     setBusy(true);
     setError(null);
     try {
@@ -105,7 +117,7 @@ function ClearDataDialog({ counts, onConfirm, onClose }: ClearDataDialogProps) {
         <button
           type="button"
           className={DANGER_BUTTON}
-          disabled={busy || !isClearConfirmed(text)}
+          disabled={busy || blocked || !isClearConfirmed(text)}
           onClick={() => void confirm()}
         >
           {busy ? 'Đang xoá...' : 'Xoá vĩnh viễn'}

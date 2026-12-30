@@ -43,6 +43,7 @@ export function UpdateBanner({ updater = appUpdater }: { updater?: AppUpdater })
                 <button
                   type="button"
                   className={SECONDARY_BUTTON}
+                  aria-label="Để sau, bản mới của app"
                   disabled={reloading}
                   onClick={dismiss}
                 >

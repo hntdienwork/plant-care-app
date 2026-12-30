@@ -210,4 +210,12 @@ describe('sw.js: cài, kích hoạt, phục vụ', () => {
     expect(sw.navigate).toHaveBeenCalledExactlyOnceWith('https://app.test/today');
     expect(sw.stores.get(sw.cacheName)!.size).toBe(PATHS.length);
   });
+
+  it('kho file đã mất: không mở lại trang, vì index.html lấy từ mạng có thể lại trỏ tới file không có', async () => {
+    const sw = start();
+    await sw.dispatch('install');
+    sw.stores.clear();
+    expect((await sw.request('/assets/index-moi.js', 'script'))!.status).toBe(404);
+    expect(sw.navigate).not.toHaveBeenCalled();
+  });
 });

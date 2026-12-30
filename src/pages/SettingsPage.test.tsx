@@ -11,6 +11,7 @@ import {
   type NewUserPlant,
   type StorageManagerLike,
 } from '../data';
+import { createBackup } from '../features/backup/backup-service';
 import { DataRefreshProvider } from '../features/backup/DataRefreshProvider';
 
 const PLANT: NewUserPlant = {
@@ -30,6 +31,13 @@ const PLANT: NewUserPlant = {
 const define = (name: 'storage' | 'canShare' | 'share', value: unknown) =>
   Object.defineProperty(navigator, name, { value, configurable: true });
 const useStorage = (storage: StorageManagerLike | undefined) => define('storage', storage);
+
+/** Promise mà test tự cho xong. */
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((done) => (resolve = done));
+  return { promise, resolve };
+}
 
 let downloads: string[];
 
@@ -181,6 +189,63 @@ describe('sao lưu', () => {
       await press(button('Chia sẻ file'));
       expect(screen.getByRole('alert').textContent).toMatch(/Không chia sẻ được file/);
     });
+  });
+});
+
+describe('Sao lưu, Khôi phục, Xoá khoá lẫn nhau', () => {
+  const input = () => screen.getByLabelText<HTMLInputElement>('Chọn file sao lưu');
+
+  it('đang sao lưu: không khôi phục, xoá được, kể cả khi rời trang rồi quay lại; xong thì mở khoá', async () => {
+    const { repos, router } = await renderSettings();
+    const snapshot = await repos.backup.readAll();
+    const gate = deferred<typeof snapshot>();
+    const readAll = vi.spyOn(repos.backup, 'readAll').mockReturnValueOnce(gate.promise);
+    await press(button('Sao lưu dữ liệu'));
+    expect(input().disabled).toBe(true);
+    expect(button('Xoá toàn bộ dữ liệu').disabled).toBe(true);
+
+    await act(() => router.navigate('/today'));
+    await act(() => router.navigate('/settings'));
+    expect(button('Đang tạo file sao lưu...').disabled).toBe(true);
+    expect(input().disabled).toBe(true);
+    expect(button('Xoá toàn bộ dữ liệu').disabled).toBe(true);
+
+    await act(async () => gate.resolve(snapshot));
+    await waitFor(() => expect(button('Sao lưu dữ liệu').disabled).toBe(false));
+    expect(input().disabled).toBe(false);
+    expect(button('Xoá toàn bộ dữ liệu').disabled).toBe(false);
+    expect(readAll).toHaveBeenCalledTimes(1);
+    expect(downloads).toHaveLength(1);
+    await waitFor(() => expect(info('last-backup')).toMatch(/^\d\d\//));
+  });
+
+  it('đang kiểm file: không sao lưu, xoá được', async () => {
+    const { repos } = await renderSettings();
+    const { file } = await createBackup(repos);
+    const gate = deferred<{ plants: number; journal: number; photos: number }>();
+    vi.spyOn(repos.backup, 'counts').mockReturnValueOnce(gate.promise);
+    fireEvent.change(input(), { target: { files: [file] } });
+    expect(button('Sao lưu dữ liệu').disabled).toBe(true);
+    expect(button('Xoá toàn bộ dữ liệu').disabled).toBe(true);
+    await act(async () => gate.resolve({ plants: 0, journal: 0, photos: 0 }));
+    expect(await screen.findByRole('alertdialog')).toBeTruthy();
+    expect(button('Sao lưu dữ liệu').disabled).toBe(false);
+  });
+
+  it('hộp thoại xoá mở ra khi sao lưu vừa bắt đầu: không xác nhận được cho tới khi sao lưu xong', async () => {
+    const { repos } = await renderSettings();
+    const snapshot = await repos.backup.readAll();
+    const counts = deferred<{ plants: number; journal: number; photos: number }>();
+    vi.spyOn(repos.backup, 'counts').mockReturnValueOnce(counts.promise);
+    const gate = deferred<typeof snapshot>();
+    vi.spyOn(repos.backup, 'readAll').mockReturnValueOnce(gate.promise);
+    await press(button('Xoá toàn bộ dữ liệu'));
+    await press(button('Sao lưu dữ liệu'));
+    await act(async () => counts.resolve({ plants: 0, journal: 0, photos: 0 }));
+    fireEvent.change(screen.getByLabelText('Gõ XOÁ để xác nhận'), { target: { value: 'XOÁ' } });
+    expect(button('Xoá vĩnh viễn').disabled).toBe(true);
+    await act(async () => gate.resolve(snapshot));
+    await waitFor(() => expect(button('Xoá vĩnh viễn').disabled).toBe(false));
   });
 });
 

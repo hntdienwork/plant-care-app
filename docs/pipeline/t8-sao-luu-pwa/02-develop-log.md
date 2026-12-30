@@ -178,3 +178,49 @@ Vì vậy test 8b dùng `channel: 'chromium'` và giữ ca đối chứng. `getA
 - Danh sách lưu sẵn gồm mọi file trong `dist/` (thêm `favicon.svg`, `apple-touch-icon.png`), không chỉ các nhóm nêu ở FR-27.
 - Thêm script `test:pwa` và `pwa:icons`, thêm tuỳ chọn `serviceWorkerPlugin({ remove: true })` để phát hành bản tự gỡ.
 - `npm run test:e2e -- <file>` nay chuyển tham số cho bộ PWA. Chạy riêng một file của bộ cũ: `npx playwright test <file>` (đã ghi ở README).
+
+---
+
+# Sửa sau review vòng 1
+
+## Lỗi phải sửa
+
+| Lỗi | Cách sửa | Test |
+|---|---|---|
+| 1. Đóng hộp thoại khôi phục mất focus | `useReturnFocus` (`src/features/backup/use-return-focus.ts`): kiểm xong hoặc đóng hộp thoại mà focus đang ở `BODY` thì đưa về ô chọn file. Áp cả khi file lỗi | `t8-restore.spec.ts`: Esc, Huỷ, file lỗi |
+| 2. `lastBackupAt` ghi vào kho mới | Xem dưới | `backup-service.test.ts` (4 ca), `SettingsPage.test.tsx` (3 ca), `t8-tabs.spec.ts` (tab khác xoá) |
+| 3. SW mở lại trang vô hạn | `reopen` chỉ chạy khi `index.html` còn trong kho `CACHE`; sửa chú thích | `service-worker.test.ts`, `update.spec.ts` (trước khi sửa: `/today` bị xin 121 lần, sau: 1) |
+
+**Lỗi 2:**
+- **Cùng trang:** Sao lưu, kiểm file, Khôi phục, Xoá dùng chung một khoá ở `DataRefreshProvider` (`operation`, `run`). Khoá nằm trên các trang nên rời Cài đặt rồi quay lại vẫn còn, và nút vẫn hiện "Đang tạo file sao lưu...".
+- **Tab khác:** `createBackup` so `readDataMark` lúc đọc kho và lúc sắp ghi, đã khác thì không ghi `lastBackupAt`. File vẫn được tải xuống.
+- **Thứ tự ghi dấu:** trước đây dấu chỉ đổi sau khi đã chuyển trang, nên có khoảng kho đã xoá mà dấu còn cũ. Nay `restoreBackup` và `clearAllData` tự đổi dấu ngay sau transaction; `refresh` không ghi dấu nữa. Hai bước đó, và hai bước "đọc dấu + đọc kho", "so dấu + ghi `lastBackupAt`" đều nằm trong Web Lock `vuon-nha:data`, nên không xen vào nhau giữa các tab.
+
+## Góp ý đã sửa
+
+- Hộp thoại khôi phục: focus đầu vào "Huỷ" (`Dialog` có thêm `initialFocus`, không truyền thì như cũ), tên file tối đa 2 dòng.
+- Sao lưu xong focus về nút "Sao lưu dữ liệu", trừ khi người dùng đã chuyển sang chỗ khác.
+- Hai nút "Để sau": tên truy cập "Để sau, bản mới của app" và "Để sau, nhắc sao lưu", chữ nhìn thấy không đổi.
+
+Góp ý 1, 5, 6 để nguyên. Test đã có chỉ sửa ở phần do T8 thêm: tên nút "Để sau" trong `TodayPage.test.tsx` và `update.spec.ts`.
+
+## Giới hạn còn lại
+
+- `localStorage` bị chặn: không biết tab khác đã xoá, nên vẫn có thể ghi `lastBackupAt`. Trong cùng tab thì khoá vẫn có tác dụng.
+- Trình duyệt không có Web Locks: còn hở vài mili giây giữa transaction và lúc ghi dấu.
+- Trình duyệt có thể chuyển `localStorage` giữa hai tiến trình chậm hơn khoá một chút. Suy luận từ cách trình duyệt hoạt động, chưa gặp khi chạy.
+
+## Lệnh đã chạy
+
+Mọi test mới đều fail trước khi sửa, trừ hai ca canh không đổi: "xoá lỗi thì vẫn ghi `lastBackupAt`" và phần focus về ô chọn file (test dừng sớm hơn, ở bước focus "Huỷ"). Phần focus đã kiểm riêng: bỏ `useReturnFocus` thì test fail đúng chỗ.
+
+| Lệnh | Kết quả |
+|---|---|
+| `npm run lint`, `format:check`, `typecheck` | Pass |
+| `npm test` | 62 file, 1246 test pass |
+| `npx playwright test t8 today settings persistent-storage` | 94 passed, 2 skipped (NFR-1 chỉ chạy ở 360px) |
+| 2 test e2e mới về focus và tab khác xoá, lặp 5 lần, 3 cỡ màn hình | 30 passed |
+| `npm run test:pwa` | 18 passed |
+| `npm run build` (sau cùng) | Pass, `dist/` không có hook e2e |
+
+Không chạy lại trọn bộ e2e cũ.

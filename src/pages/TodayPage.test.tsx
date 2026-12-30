@@ -432,7 +432,7 @@ describe('T8: nhắc sao lưu (AC-T8-7)', () => {
     expect(within(banner()!).getByRole('link', { name: 'Sao lưu ngay' }).getAttribute('href')).toBe(
       '/settings',
     );
-    await press(within(banner()!).getByRole('button', { name: 'Để sau' }));
+    await press(within(banner()!).getByRole('button', { name: /^Để sau/ }));
     expect(banner()).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
     for (const [days, shown] of [
@@ -462,7 +462,7 @@ describe('T8: nhắc sao lưu (AC-T8-7)', () => {
     try {
       const repos = await remind(null);
       await waitFor(() => expect(banner()).not.toBeNull());
-      await press(within(banner()!).getByRole('button', { name: 'Để sau' }));
+      await press(within(banner()!).getByRole('button', { name: /^Để sau/ }));
       expect(banner()).toBeNull();
       cleanup();
       await renderToday(repos);

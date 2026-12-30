@@ -65,6 +65,7 @@ export function BackupReminderBanner({ today, version, onDismissed }: BackupRemi
         <button
           type="button"
           className={SECONDARY_BUTTON}
+          aria-label="Để sau, nhắc sao lưu"
           onClick={() => {
             dismissReminder(today);
             setDismissedOn(today);

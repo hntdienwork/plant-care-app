@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   BackupFileError,
   createInMemoryRepositories,
@@ -11,6 +11,7 @@ import {
 import {
   backupFileErrorMessage,
   backupFileName,
+  clearAllData,
   createBackup,
   isClearConfirmed,
   restoreBackup,
@@ -18,6 +19,13 @@ import {
 } from './backup-service';
 
 const NOW = new Date('2026-12-20T03:00:00.000Z');
+
+/** Promise mà test tự cho xong. */
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((done) => (resolve = done));
+  return { promise, resolve };
+}
 
 async function seed(repos: DataRepositories) {
   const photo = (seed: number) =>
@@ -121,6 +129,102 @@ describe('AC-T8-1c: tạo file', () => {
     expect(tooLarge).toBe(true);
     await expect(parseBackupFile(file)).resolves.toBeTruthy();
     expect((await repos.settings.get()).lastBackupAt).toBeNull();
+  });
+});
+
+describe('kho bị thay hoặc xoá trong lúc đang tạo file: không ghi lastBackupAt vào kho mới', () => {
+  beforeEach(() => {
+    const items = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => items.get(key) ?? null,
+      setItem: (key: string, value: string) => void items.set(key, value),
+      removeItem: (key: string) => void items.delete(key),
+    });
+    // Khoá giữa các tab: từng việc một, theo thứ tự xin.
+    let last: Promise<unknown> = Promise.resolve();
+    vi.stubGlobal('navigator', {
+      locks: {
+        request: (_name: string, task: () => Promise<unknown>) => {
+          const result = last.then(task);
+          last = result.catch(() => undefined);
+          return result;
+        },
+      },
+    });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** Bắt đầu sao lưu và dừng ở lúc đang đổi ảnh. `finish` cho chạy tiếp tới khi xong. */
+  async function startSlowBackup(repos: DataRepositories) {
+    const snapshot = await repos.backup.readAll();
+    const gate = deferred<void>();
+    const reading = deferred<void>();
+    const { blob } = snapshot.photos[0]!;
+    const bytes = await blob.arrayBuffer();
+    vi.spyOn(blob, 'arrayBuffer').mockImplementation(async () => {
+      reading.resolve();
+      await gate.promise;
+      return bytes;
+    });
+    vi.spyOn(repos.backup, 'readAll').mockResolvedValueOnce(snapshot);
+    const backup = createBackup(repos, { now: NOW });
+    await reading.promise;
+    return { release: gate.resolve, backup };
+  }
+
+  it('xoá toàn bộ: settings vẫn null, file vẫn có', async () => {
+    const repos = createInMemoryRepositories();
+    await seed(repos);
+    const { release, backup } = await startSlowBackup(repos);
+    await clearAllData(repos);
+    release();
+    expect((await backup).file.size).toBeGreaterThan(0);
+    expect((await repos.backup.readAll()).settings).toBeNull();
+  });
+
+  it('khôi phục: lastBackupAt giữ theo file vừa khôi phục', async () => {
+    const repos = createInMemoryRepositories();
+    await seed(repos);
+    const exportedAt = '2026-12-10T00:00:00.000Z';
+    const { file } = await createBackup(repos, { now: new Date(exportedAt) });
+    const parsed = await parseBackupFile(file);
+    const { release, backup } = await startSlowBackup(repos);
+    await restoreBackup(repos, parsed, NOW);
+    release();
+    await backup;
+    expect((await repos.settings.get()).lastBackupAt).toBe(exportedAt);
+  });
+
+  it('kho đã xoá xong nhưng dấu hiệu chưa kịp ghi: bước ghi lastBackupAt phải chờ', async () => {
+    const repos = createInMemoryRepositories();
+    await seed(repos);
+    const { release, backup } = await startSlowBackup(repos);
+    const clear = repos.backup.clearAll;
+    const committed = deferred<void>();
+    const resume = deferred<void>();
+    vi.spyOn(repos.backup, 'clearAll').mockImplementation(async () => {
+      await clear();
+      committed.resolve();
+      await resume.promise;
+    });
+    const clearing = clearAllData(repos);
+    await committed.promise;
+    release();
+    await new Promise((done) => setTimeout(done, 30));
+    resume.resolve();
+    await Promise.all([clearing, backup]);
+    expect((await repos.backup.readAll()).settings).toBeNull();
+  });
+
+  it('xoá lỗi thì kho không đổi, vẫn ghi lastBackupAt', async () => {
+    const repos = createInMemoryRepositories();
+    await seed(repos);
+    const { release, backup } = await startSlowBackup(repos);
+    vi.spyOn(repos.backup, 'clearAll').mockRejectedValue(new DataError('STORAGE_UNAVAILABLE', 'x'));
+    await expect(clearAllData(repos)).rejects.toBeInstanceOf(DataError);
+    release();
+    await backup;
+    expect((await repos.settings.get()).lastBackupAt).toBe(NOW.toISOString());
   });
 });
 

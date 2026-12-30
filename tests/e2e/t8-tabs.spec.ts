@@ -1,11 +1,12 @@
 import { expect, test, type Page } from './fixtures';
-import { createPlantViaHook, waitForRepositories } from './data-helpers';
+import { createPlantViaHook, seedSampleData, waitForRepositories } from './data-helpers';
 import { collectProblems } from './helpers';
 import { expectNoHorizontalScroll, expectTouchTarget, h1 } from './t5-helpers';
 import { badge } from './t6-helpers';
 import { noteField, openNewEntry } from './t7-helpers';
 import {
   backUp,
+  backupButton,
   clearAll,
   dumpStore,
   jsonFile,
@@ -160,4 +161,35 @@ test('hộp thoại khôi phục đang mở ở tab B bị đóng khi tab A thay
   await expect(restoreButton(other)).toHaveCount(0);
   await expect(other.getByText(CHANGED)).toBeVisible();
   expect((await dumpStore(page))['plants']!.map((p) => p['name'])).toEqual(['Của tab A']);
+});
+
+test('AC-T8-5a: tab A xoá toàn bộ khi tab B còn đang tạo file: settings vẫn rỗng, còn nhắc sao lưu', async ({
+  page,
+  context,
+}) => {
+  await page.goto('/today');
+  await waitForRepositories(page);
+  await seedSampleData(page);
+  await openSettings(page);
+  const other = await context.newPage();
+  await openSettings(other);
+  await other.evaluate(() => {
+    const read = Blob.prototype.arrayBuffer;
+    Blob.prototype.arrayBuffer = async function () {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      return read.call(this);
+    };
+  });
+  const downloading = other.waitForEvent('download');
+  await backupButton(other).click();
+  await clearAll(page);
+  await expect(other.getByRole('button', { name: 'Bắt đầu' })).toBeVisible();
+  await downloading;
+  await other.waitForTimeout(300);
+  expect((await dumpStore(page))['settings']).toEqual([]);
+
+  await page.getByRole('button', { name: 'Bắt đầu' }).click();
+  await createPlantViaHook(page);
+  await page.reload();
+  await expect(banner(page)).toContainText('Bạn chưa sao lưu dữ liệu lần nào.');
 });

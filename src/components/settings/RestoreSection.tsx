@@ -1,4 +1,4 @@
-import { useId, useState, type ChangeEvent } from 'react';
+import { useId, useRef, useState, type ChangeEvent } from 'react';
 import { useNavigate } from 'react-router';
 import {
   isDataError,
@@ -14,6 +14,7 @@ import {
   restoredMessage,
 } from '../../features/backup/backup-service';
 import { useDataRefresh } from '../../features/backup/data-refresh-context';
+import { useReturnFocus } from '../../features/backup/use-return-focus';
 import { ErrorNote } from './ErrorNote';
 import { RestoreDialog } from './RestoreDialog';
 
@@ -27,17 +28,22 @@ interface Candidate {
 export function RestoreSection() {
   const repos = useRepositories();
   const navigate = useNavigate();
-  const { refresh } = useDataRefresh();
+  const { refresh, operation, run } = useDataRefresh();
   const inputId = useId();
-  const [checking, setChecking] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const checking = operation === 'check';
   const [error, setError] = useState<string | null>(null);
   const [candidate, setCandidate] = useState<Candidate | null>(null);
+  // Ô chọn file bị vô hiệu lúc kiểm nên hộp thoại không biết ai đã mở nó.
+  useReturnFocus(inputRef, checking || candidate !== null);
 
-  async function handleChange(event: ChangeEvent<HTMLInputElement>) {
+  function handleChange(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
     const file = input.files?.[0];
-    if (!file) return;
-    setChecking(true);
+    if (file) void run('check', () => check(file, input));
+  }
+
+  async function check(file: File, input: HTMLInputElement) {
     setError(null);
     try {
       const backup = await parseBackupFile(file);
@@ -51,7 +57,6 @@ export function RestoreSection() {
     } finally {
       // Chọn lại đúng file vừa rồi cũng phải có tác dụng.
       input.value = '';
-      setChecking(false);
     }
   }
 
@@ -71,11 +76,12 @@ export function RestoreSection() {
         Chọn file sao lưu
       </label>
       <input
+        ref={inputRef}
         id={inputId}
         type="file"
         accept=".json,application/json"
-        disabled={checking}
-        onChange={(event) => void handleChange(event)}
+        disabled={operation !== null}
+        onChange={handleChange}
         className="mt-1 block min-h-11 w-full min-w-0 text-sm text-slate-700 file:mr-3 file:min-h-11 file:rounded-lg file:border file:border-green-800 file:bg-white file:px-4 file:font-semibold file:text-green-800"
       />
       <div role="status">
@@ -85,8 +91,9 @@ export function RestoreSection() {
       {candidate && (
         <RestoreDialog
           {...candidate}
+          blocked={operation !== null}
           onClose={() => setCandidate(null)}
-          onConfirm={() => confirm(candidate)}
+          onConfirm={() => run('restore', () => confirm(candidate))}
         />
       )}
     </section>
