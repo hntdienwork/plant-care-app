@@ -94,7 +94,7 @@ describe('thông báo lỗi (FR-16, FR-27, FR-28)', () => {
   it.each([
     [
       'QUOTA_EXCEEDED',
-      'Bộ nhớ trình duyệt đã đầy nên chưa lưu được nhật ký. Hãy bỏ bớt ảnh ở mục này, hoặc xoá ảnh hay cây cũ rồi thử lại. App chưa có chức năng sao lưu, nên hãy giữ ảnh gốc trên máy trước khi xoá.',
+      'Bộ nhớ trình duyệt đã đầy nên chưa lưu được nhật ký. Hãy bỏ bớt ảnh ở mục này, hoặc xoá ảnh hay cây cũ rồi thử lại. Trước khi xoá, hãy sao lưu dữ liệu trong Cài đặt.',
     ],
     ['PLANT_NOT_ACTIVE', ENDED],
     [

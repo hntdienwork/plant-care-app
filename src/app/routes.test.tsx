@@ -75,7 +75,8 @@ describe('routes', () => {
   it('trang /settings có tiêu đề "Cài đặt" và document.title tiếng Việt', async () => {
     await renderAt('/settings');
     expect(heading().textContent).toBe('Cài đặt');
-    expect(screen.getByText('Tính năng đang được xây dựng.')).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2, name: 'Dữ liệu' })).toBeTruthy();
+    expect(screen.queryByText('Tính năng đang được xây dựng.')).toBeNull();
     await waitFor(() => expect(document.title).toBe(`Cài đặt - ${APP_NAME}`));
   });
 

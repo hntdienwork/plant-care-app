@@ -67,7 +67,7 @@ const GONE_MESSAGE = 'Mục nhật ký hoặc cây không còn nữa.';
 const PHOTOS_GONE_MESSAGE =
   'Ảnh của mục này đã bị bỏ ở nơi khác. Hãy viết ghi chú hoặc thêm ít nhất một ảnh.';
 const QUOTA_MESSAGE =
-  'Bộ nhớ trình duyệt đã đầy nên chưa lưu được nhật ký. Hãy bỏ bớt ảnh ở mục này, hoặc xoá ảnh hay cây cũ rồi thử lại. App chưa có chức năng sao lưu, nên hãy giữ ảnh gốc trên máy trước khi xoá.';
+  'Bộ nhớ trình duyệt đã đầy nên chưa lưu được nhật ký. Hãy bỏ bớt ảnh ở mục này, hoặc xoá ảnh hay cây cũ rồi thử lại. Trước khi xoá, hãy sao lưu dữ liệu trong Cài đặt.';
 
 /** Thông báo khi cây hoặc mục đã đổi ở nơi khác (FR-16), null nếu là lỗi khác. */
 function changedElsewhereMessage(error: unknown): string | null {

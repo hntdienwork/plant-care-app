@@ -3,6 +3,7 @@ import { NoticeBar } from '../components/schedule/NoticeBar';
 import { ScheduleProvider } from '../features/schedule/ScheduleProvider';
 import { APP_NAME } from '../lib/app-info';
 import { BottomNav } from './BottomNav';
+import { RefreshNotice } from './RefreshNotice';
 
 /**
  * Khung chung: tên app, vùng nội dung và bottom nav. Lịch việc (badge, thông báo hoàn tác) nằm ở đây nên giữ
@@ -25,6 +26,7 @@ export function AppLayout() {
           <Outlet />
         </main>
         <NoticeBar />
+        <RefreshNotice />
         <BottomNav />
       </div>
     </ScheduleProvider>

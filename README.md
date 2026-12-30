@@ -2,7 +2,7 @@
 
 Ứng dụng web (SPA) hướng dẫn trồng rau, gia vị ở ban công cho người mới. Giao diện tiếng Việt, ưu tiên điện thoại, dữ liệu lưu trên trình duyệt (không cần tài khoản).
 
-> Trạng thái hiện tại (T7): có thư viện cây, cây của tôi, lịch việc, trang Hôm nay và nhật ký có ảnh (dữ liệu lưu trên trình duyệt). Sao lưu và chẩn đoán sẽ được thêm ở các task sau.
+> Trạng thái hiện tại (T8): có thư viện cây, cây của tôi, lịch việc, trang Hôm nay, nhật ký có ảnh, sao lưu và khôi phục (dữ liệu lưu trên trình duyệt). Chẩn đoán sẽ được thêm ở các task sau.
 
 **URL staging:** _(chưa có - sẽ cập nhật sau khi kết nối Vercel)_
 

@@ -6,6 +6,7 @@ import { installE2eHook } from './app/e2e-hook';
 import { routes } from './app/routes';
 import { WelcomeGate } from './app/WelcomeGate';
 import { openIndexedDbRepositories, requestPersistentStorage, type DataRepositories } from './data';
+import { DataRefreshProvider } from './features/backup/DataRefreshProvider';
 import './styles/index.css';
 
 const router = createBrowserRouter(routes);
@@ -34,9 +35,11 @@ if (!rootElement) {
 createRoot(rootElement).render(
   <StrictMode>
     <AppRoot openRepositories={openRepositories} onReady={handleReady}>
-      <WelcomeGate>
-        <RouterProvider router={router} />
-      </WelcomeGate>
+      <DataRefreshProvider>
+        <WelcomeGate>
+          <RouterProvider router={router} />
+        </WelcomeGate>
+      </DataRefreshProvider>
     </AppRoot>
   </StrictMode>,
 );

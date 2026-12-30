@@ -201,7 +201,7 @@ test('AC-T7-7a: hết dung lượng: báo lỗi, form và dữ liệu cũ còn n
       await expect(previews(page)).toHaveCount(saved + 1);
       await saveButton(page).click();
       await expect(page.getByRole('alert')).toHaveText(
-        'Bộ nhớ trình duyệt đã đầy nên chưa lưu được nhật ký. Hãy bỏ bớt ảnh ở mục này, hoặc xoá ảnh hay cây cũ rồi thử lại. App chưa có chức năng sao lưu, nên hãy giữ ảnh gốc trên máy trước khi xoá.',
+        'Bộ nhớ trình duyệt đã đầy nên chưa lưu được nhật ký. Hãy bỏ bớt ảnh ở mục này, hoặc xoá ảnh hay cây cũ rồi thử lại. Trước khi xoá, hãy sao lưu dữ liệu trong Cài đặt.',
       );
       await expect(noteField(page)).toHaveValue('Ảnh lớn');
       await expect(previews(page)).toHaveCount(saved + 1);

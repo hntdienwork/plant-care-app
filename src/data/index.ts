@@ -33,6 +33,7 @@ export {
 } from './repositories/indexeddb/openIndexedDbRepositories';
 export {
   getStoragePersistence,
+  getStorageUsage,
   requestPersistentStorage,
   type StorageManagerLike,
   type StoragePersistence,

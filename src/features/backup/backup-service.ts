@@ -74,6 +74,11 @@ export async function restoreBackup(
   await repos.backup.replaceAll({ ...snapshot, settings });
 }
 
+/** FR-18: xoá mọi dữ liệu người dùng, giữ DB. */
+export async function clearAllData(repos: DataRepositories): Promise<void> {
+  await repos.backup.clearAll();
+}
+
 const CLEAR_WORDS: readonly string[] = ['XOÁ', 'XÓA', 'XOA'];
 
 /** FR-17: gõ đúng chữ xác nhận, không phân biệt hoa thường, dạng Unicode và cách đặt dấu. */

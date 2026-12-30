@@ -18,7 +18,7 @@ const TOO_LARGE = 'Ảnh quá lớn (tối đa 10MB).';
 const ENDED = 'Cây đã kết thúc, nhật ký chỉ xem được.';
 const GONE = 'Mục nhật ký hoặc cây không còn nữa.';
 const FULL_STORAGE =
-  'Bộ nhớ trình duyệt đã đầy nên chưa lưu được nhật ký. Hãy bỏ bớt ảnh ở mục này, hoặc xoá ảnh hay cây cũ rồi thử lại. App chưa có chức năng sao lưu, nên hãy giữ ảnh gốc trên máy trước khi xoá.';
+  'Bộ nhớ trình duyệt đã đầy nên chưa lưu được nhật ký. Hãy bỏ bớt ảnh ở mục này, hoặc xoá ảnh hay cây cũ rồi thử lại. Trước khi xoá, hãy sao lưu dữ liệu trong Cài đặt.';
 
 const vn = (date: string) => date.split('-').reverse().join('/');
 function shift(date: string, n: number): string {
