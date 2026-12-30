@@ -20,6 +20,20 @@ const faults: StorageFaults = {
     });
     return () => failed;
   },
+  failClear(nth) {
+    let count = 0;
+    const original = Map.prototype.clear;
+    vi.spyOn(Map.prototype, 'clear').mockImplementation(function (this: Map<unknown, unknown>) {
+      const [first] = this.values();
+      // Chỉ tính Map chứa bản ghi, không tính Map của công cụ test.
+      if (typeof first === 'object' && first !== null && 'createdAt' in first) {
+        count += 1;
+        if (count === nth) throw new Error('Lỗi xoá giả lập');
+      }
+      original.call(this);
+    });
+    return () => count === nth;
+  },
 };
 
 runTransactionContract('in-memory', async ({ now }) => createInMemoryRepositories({ now }), faults);

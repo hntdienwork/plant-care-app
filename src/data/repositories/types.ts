@@ -284,6 +284,37 @@ export interface SettingsRepository {
   update(patch: SettingsPatch): Promise<Settings>;
 }
 
+/** Toàn bộ dữ liệu người dùng (T8). Thứ tự bản ghi trong mỗi bảng không có ý nghĩa. */
+export interface DataSnapshot {
+  plants: UserPlant[];
+  stageHistory: StageHistory[];
+  careTasks: CareTask[];
+  journal: JournalEntry[];
+  photos: Photo[];
+  /** null khi chưa có bản ghi Settings. */
+  settings: Settings | null;
+}
+
+export interface DataCounts {
+  plants: number;
+  journal: number;
+  photos: number;
+}
+
+/** T8: thao tác trên toàn bộ kho. Mỗi phương thức là MỘT transaction trên mọi bảng dữ liệu. */
+export interface BackupRepository {
+  readAll(): Promise<DataSnapshot>;
+  counts(): Promise<DataCounts>;
+  /**
+   * Xoá hết rồi ghi `snapshot`, giữ nguyên id và thời gian của bản ghi. Kiểm lại toàn bộ đầu vào trước khi ghi
+   * (VALIDATION, MISSING_REFERENCE). Lỗi ở bất kỳ bước nào thì dữ liệu cũ còn nguyên.
+   * Chấp nhận tham chiếu tới ảnh không có trong `snapshot`. `sizeBytes` của ảnh được tính lại.
+   */
+  replaceAll(snapshot: DataSnapshot): Promise<void>;
+  /** Xoá mọi bản ghi, giữ DB và `getSchemaVersion()`. */
+  clearAll(): Promise<void>;
+}
+
 export interface DataRepositories {
   plants: PlantRepository;
   stageHistory: StageHistoryRepository;
@@ -291,6 +322,7 @@ export interface DataRepositories {
   journal: JournalRepository;
   photos: PhotoRepository;
   settings: SettingsRepository;
+  backup: BackupRepository;
   getSchemaVersion(): Promise<number>;
   /** Đóng kết nối. Sau đó mọi thao tác lỗi STORAGE_UNAVAILABLE. */
   close(): Promise<void>;

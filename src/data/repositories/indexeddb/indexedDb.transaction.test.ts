@@ -1,7 +1,9 @@
+import Dexie from 'dexie';
 import { IDBFactory, IDBKeyRange, IDBObjectStore } from 'fake-indexeddb';
 import { describe, expect, it, vi } from 'vitest';
 import { createTestClock, newPlant, newStage, newTask } from '../contract/repositoryContract';
 import { runTransactionContract, type StorageFaults } from '../contract/transactionContract';
+import { toStorageDataError } from '../errors';
 import { openIndexedDbRepositories } from './openIndexedDbRepositories';
 
 /** Gây lỗi ở chính lệnh của object store, sau khi các lệnh trước trong transaction đã chạy. */
@@ -21,6 +23,16 @@ const faults: StorageFaults = {
       return key === undefined ? original.call(this, value) : original.call(this, value, key);
     });
     return () => failed;
+  },
+  failClear(nth) {
+    let count = 0;
+    const original = IDBObjectStore.prototype.clear;
+    vi.spyOn(IDBObjectStore.prototype, 'clear').mockImplementation(function (this: IDBObjectStore) {
+      count += 1;
+      if (count === nth) throw new DOMException('Lỗi xoá giả lập', 'UnknownError');
+      return original.call(this);
+    });
+    return () => count === nth;
   },
 };
 
@@ -61,5 +73,15 @@ describe('AC-T8-10a: chuyển giai đoạn đồng thời trên 2 kết nối c�
     }
     await a.close();
     await b.close();
+  });
+});
+
+describe('AC-T8-3c: hết bộ nhớ khi ghi hàng loạt', () => {
+  it('QuotaExceededError trong BulkError.failures của Dexie thành QUOTA_EXCEEDED', () => {
+    const quota = new DOMException('full', 'QuotaExceededError');
+    const bulk = new Dexie.BulkError('photos.bulkPut(): 1 of 2 operations failed', { 1: quota });
+    expect(toStorageDataError(bulk).code).toBe('QUOTA_EXCEEDED');
+    const other = new Dexie.BulkError('x', { 0: new DOMException('x', 'DataError') });
+    expect(toStorageDataError(other).code).toBe('STORAGE_UNAVAILABLE');
   });
 });

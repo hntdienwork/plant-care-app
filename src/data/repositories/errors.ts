@@ -37,14 +37,19 @@ export function isDataError(error: unknown, code?: DataErrorCode): error is Data
 }
 
 /**
- * Tìm tên lỗi trong chuỗi lỗi lồng nhau (`inner` của Dexie, `cause` chuẩn).
+ * Tìm tên lỗi trong chuỗi lỗi lồng nhau (`inner` của Dexie, `cause` chuẩn, `failures` của BulkError khi ghi hàng loạt).
  * Dùng để nhận ra QuotaExceededError kể cả khi bị bọc lại.
  */
 export function hasErrorName(error: unknown, name: string, depth = 0): boolean {
   if (depth > 5 || typeof error !== 'object' || error === null) return false;
-  const e = error as { name?: unknown; inner?: unknown; cause?: unknown };
+  const e = error as { name?: unknown; inner?: unknown; cause?: unknown; failures?: unknown };
   if (e.name === name) return true;
-  return hasErrorName(e.inner, name, depth + 1) || hasErrorName(e.cause, name, depth + 1);
+  const nested = [
+    e.inner,
+    e.cause,
+    ...(Array.isArray(e.failures) ? (e.failures as unknown[]) : []),
+  ];
+  return nested.some((inner) => hasErrorName(inner, name, depth + 1));
 }
 
 /**

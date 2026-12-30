@@ -41,6 +41,9 @@ export interface EngineOps {
   putMany<T extends RecordTable>(table: T, records: readonly TableRecords[T][]): Promise<void>;
   delete(table: RecordTable, key: string): Promise<void>;
   all<T extends RecordTable>(table: T): Promise<TableRecords[T][]>;
+  countAll(table: RecordTable): Promise<number>;
+  /** Xoá mọi bản ghi của bảng (giữ bảng). */
+  clear(table: RecordTable): Promise<void>;
   /** Bản ghi có index bằng `value` (với multiEntry: mảng chứa `value`). Dùng index, không quét bảng. */
   where<T extends RecordTable>(
     table: T,
