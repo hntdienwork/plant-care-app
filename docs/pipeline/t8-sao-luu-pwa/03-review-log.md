@@ -77,3 +77,52 @@
 4. `/today` có thể có hai nút cùng tên "Để sau" (bản mới, nhắc sao lưu). Nên thêm `aria-label` để phân biệt.
 5. `app-updater.ts`: tab tải lại bằng Shift+F5 không có `controller`, nên khi tab khác cập nhật sẽ không thấy thông báo (đọc mã, chưa chạy thử). Vô hại vì mã đã tải đủ.
 6. Mở thẳng `/index.html` ra trang 404 của app.
+
+---
+
+# Review vòng 2
+
+- Commit được review `f667e0b`, trọng tâm diff `0387279..HEAD` (23 file).
+
+**STATUS: APPROVED.** Cả 3 lỗi vòng 1 đã sửa đúng, không thấy hồi quy.
+
+## 1. Lỗi vòng 1 (tái hiện lại trong Chromium)
+
+| Lỗi | Kết quả |
+|---|---|
+| 1. Focus hộp thoại khôi phục | **Đã sửa.** Mở hộp chọn file bằng phím Enter, đóng bằng Esc, Enter trên "Huỷ", bấm "Huỷ", hoặc chọn file lỗi: focus về ô chọn file cả 4 ca |
+| 2. `lastBackupAt` ghi vào kho mới | **Đã sửa.** Cùng tab (9 ảnh, chậm 400 ms mỗi ảnh): nút Xoá và ô Khôi phục bị vô hiệu, rời Cài đặt rồi quay lại vẫn vậy, xong thì mở khoá. Tab khác xoá lúc đang tạo file: `settings` vẫn rỗng. Xoá rồi thêm cây mới (ca cùng tab): `/today` hiện banner nhắc |
+| 3. SW mở lại trang vô hạn | **Đã sửa.** 12 ca (mất cả kho, mất `index.html`, mất JS, chỉ còn `index.html`; server trả 404 JS, 404 JS và CSS, 503 JS): mỗi ca đúng 1 lần điều hướng trong 6 giây (vòng 1: 335 lần) |
+
+## 2. Tìm hồi quy (thử nghiệm tạm, đã xoá khỏi repo)
+
+| Chỗ rủi ro | Kết quả |
+|---|---|
+| Tab khác bị đóng băng (CDP) lúc đang đổi ảnh | Tab này xoá xong trong khoảng 0,2 giây, vì khoá không giữ trong lúc tạo file |
+| Đóng băng đúng lúc đang đọc kho, 24 lượt, 11 lượt tab kia còn giữ khoá | Khôi phục ở tab này luôn xong, dưới 0,3 giây |
+| Khoá bị giữ mãi (giả lập, không gặp ở luồng thật) | Hộp thoại đứng ở "Đang xoá...", chạy tiếp ngay khi tab kia đóng. Xem góp ý 1 |
+| Không có Web Locks | Sao lưu, khôi phục, xoá đều chạy, console sạch |
+| `locks.request` báo lỗi; IndexedDB lỗi giữa chừng | Báo lỗi đúng, khoá chung được mở, làm lại thành công |
+| Hai tab cùng khôi phục, 6 vòng | Không treo, kho là trọn một trong hai file, cả hai tab hiện đúng dữ liệu |
+| Dấu đổi sớm, ép `storage`, `pageshow`, `visibilitychange` vào khoảng giữa lúc đổi dấu và lúc dựng lại | Vẫn thấy "Đã khôi phục..." đủ 8 giây, không có câu "ở tab khác". Khoảng này đo được khoảng 4 ms |
+| Tab khác đọc dấu cũ sau khi nhận khoá | 0/200 lượt trong Chromium |
+| `Dialog` dùng chung | 7 hộp thoại khác không truyền `initialFocus`, hành vi như cũ, trọn bộ e2e pass |
+
+## 3. Lệnh đã chạy thật
+
+| Lệnh | Kết quả |
+|---|---|
+| `npm run lint`, `format:check`, `typecheck` | Pass |
+| `npm test` | 62 file, 1246 test pass |
+| `npm run test:e2e` (trọn bộ, 1 lần) | Bộ cũ: 701 passed, 22 skipped, 0 failed (5,6 phút). Bộ PWA: 18 passed |
+| `npm run build` (sau cùng) | Pass, `dist/` là bản thường, không có hook e2e |
+
+## 4. Tiêu chí nghiệm thu
+
+AC-T8-5a và AC-T8-12 chuyển từ Fail một phần sang **Pass**. AC-T8-16 chạy lại, Pass. Các AC còn lại giữ kết quả vòng 1, test tương ứng đều pass ở lần chạy này. AC-T8-8d vẫn **chưa kiểm**, chờ anh Dien, không chặn merge.
+
+## 5. Góp ý không chặn
+
+1. `withDataLock` chờ không giới hạn. Nếu có trình duyệt để tab ngủ mà vẫn giữ khoá (chưa kiểm trên Safari iOS), hộp thoại sẽ đứng ở "Đang xoá..." hoặc "Đang khôi phục..." cho tới khi đóng tab kia. Có thể thêm vào bảng 6.1: sao lưu ở một tab, chuyển ngay sang tab khác rồi xoá.
+2. Màn hình ngang thấp (640x360): focus sẵn vào "Huỷ" làm hộp thoại khôi phục cuộn xuống, tiêu đề bị cắt nửa trên. Bảng số, cảnh báo và hai nút vẫn thấy đủ.
+3. Góp ý 1, 5, 6 của vòng 1 để nguyên, chấp nhận được.
