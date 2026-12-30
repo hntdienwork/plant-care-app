@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { useSyncExternalStore, type ReactNode } from 'react';
+import { appUpdater } from '../features/pwa/app-updater';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 
 /** Lỗi mở dữ liệu mà màn hình lỗi phân biệt (mục 8.2 phân tích T2). */
@@ -40,10 +41,6 @@ const ERROR_CONTENT: Record<BootErrorCode, ScreenContent> = {
   },
 };
 
-function reloadPage() {
-  window.location.reload();
-}
-
 interface FullScreenMessageProps {
   heading: string;
   paragraphs: ReactNode[];
@@ -54,6 +51,7 @@ interface FullScreenMessageProps {
 /** Khung chung cho màn hình thay cho toàn bộ app (không có bottom nav). */
 function FullScreenMessage({ heading, paragraphs, buttonLabel, role }: FullScreenMessageProps) {
   useDocumentTitle(heading);
+  const { reloading } = useSyncExternalStore(appUpdater.subscribe, appUpdater.getState);
   return (
     <div className="min-h-dvh bg-slate-50 font-sans text-slate-900">
       <main className="mx-auto max-w-xl px-4 py-10" role={role}>
@@ -65,10 +63,12 @@ function FullScreenMessage({ heading, paragraphs, buttonLabel, role }: FullScree
         ))}
         <button
           type="button"
-          onClick={reloadPage}
-          className="mt-6 inline-flex min-h-11 items-center rounded-lg bg-green-800 px-4 font-semibold text-white hover:bg-green-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-800"
+          // FR-32: SW cũ còn trả app cũ thì tải lại không thoát được màn này, nên kích hoạt bản mới trước.
+          onClick={() => void appUpdater.reloadToLatest()}
+          disabled={reloading}
+          className="mt-6 inline-flex min-h-11 items-center rounded-lg bg-green-800 px-4 font-semibold text-white hover:bg-green-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-800 disabled:opacity-60"
         >
-          {buttonLabel}
+          {reloading ? 'Đang tải lại...' : buttonLabel}
         </button>
       </main>
     </div>

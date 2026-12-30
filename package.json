@@ -20,7 +20,9 @@
     "content:trace": "node tools/content/process-checks.ts trace",
     "content:evidence": "node tools/content/process-checks.ts evidence",
     "content:overlap": "node tools/content/process-checks.ts overlap",
-    "test:e2e": "playwright test",
+    "pwa:icons": "node tools/pwa/generate-icons.ts",
+    "test:e2e": "playwright test && npm run test:pwa",
+    "test:pwa": "npm run build && playwright test --config playwright.pwa.config.ts",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview --port 4173 --strictPort"
   },
