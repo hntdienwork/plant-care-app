@@ -99,7 +99,7 @@
 | Chỗ rủi ro | Kết quả |
 |---|---|
 | Tab khác bị đóng băng (CDP) lúc đang đổi ảnh | Tab này xoá xong trong khoảng 0,2 giây, vì khoá không giữ trong lúc tạo file |
-| Đóng băng đúng lúc đang đọc kho, 24 lượt, 11 lượt tab kia còn giữ khoá | Khôi phục ở tab này luôn xong, dưới 0,3 giây |
+| Đóng băng đúng lúc đang đọc kho, 24 lượt, 12 lượt tab kia còn giữ khoá | Khôi phục ở tab này luôn xong, dưới 0,3 giây |
 | Khoá bị giữ mãi (giả lập, không gặp ở luồng thật) | Hộp thoại đứng ở "Đang xoá...", chạy tiếp ngay khi tab kia đóng. Xem góp ý 1 |
 | Không có Web Locks | Sao lưu, khôi phục, xoá đều chạy, console sạch |
 | `locks.request` báo lỗi; IndexedDB lỗi giữa chừng | Báo lỗi đúng, khoá chung được mở, làm lại thành công |
