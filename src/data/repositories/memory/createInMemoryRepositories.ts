@@ -58,6 +58,10 @@ class MemoryEngine implements StorageEngine {
       this.table(table).delete(key);
     },
     all: async (table) => [...this.table(table).values()].map((r) => copy(r) as never),
+    countAll: async (table) => this.table(table).size,
+    clear: async (table) => {
+      this.table(table).clear();
+    },
     where: async (table, index, value) =>
       [...this.table(table).values()]
         .filter((r) => matchesIndex(r, index, value))

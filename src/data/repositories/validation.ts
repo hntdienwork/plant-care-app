@@ -4,6 +4,7 @@ import {
   CARE_TASK_STATUSES,
   PLANT_STATUSES,
   type CareTask,
+  type DataSnapshot,
   type JournalEntry,
   type Photo,
   type Settings,
@@ -202,7 +203,7 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 export function assertCreateInput<T>(spec: EntitySpec<T>, input: unknown): void {
   if (!isPlainObject(input)) throw validationError(spec.name, 'input must be an object');
   for (const key of Object.keys(input)) {
-    if (!(key in spec.fields))
+    if (!Object.hasOwn(spec.fields, key))
       throw validationError(spec.name, `unknown or read-only key "${key}"`);
   }
 }
@@ -211,7 +212,7 @@ export function assertCreateInput<T>(spec: EntitySpec<T>, input: unknown): void 
 export function assertPatch<T>(spec: EntitySpec<T>, patch: unknown): void {
   if (!isPlainObject(patch)) throw validationError(spec.name, 'patch must be an object');
   for (const key of Object.keys(patch)) {
-    if (!(key in spec.fields) || spec.fixedOnUpdate.includes(key)) {
+    if (!Object.hasOwn(spec.fields, key) || spec.fixedOnUpdate.includes(key)) {
       throw validationError(spec.name, `key "${key}" cannot be changed`);
     }
   }
@@ -230,10 +231,10 @@ export function assertRecord<T>(
     ...extraFields,
   };
   for (const key of Object.keys(rec)) {
-    if (!(key in checks)) throw validationError(spec.name, `unknown key "${key}"`);
+    if (!Object.hasOwn(checks, key)) throw validationError(spec.name, `unknown key "${key}"`);
   }
   for (const [key, check] of Object.entries(checks)) {
-    if (!(key in rec) || !check(rec[key])) {
+    if (!Object.hasOwn(rec, key) || !check(rec[key])) {
       throw validationError(spec.name, `invalid value for "${key}"`);
     }
   }
@@ -245,6 +246,68 @@ export function assertRecord<T>(
 }
 
 export const PHOTO_EXTRA_FIELDS: Record<string, Check> = { sizeBytes: isNonNegativeInt };
+
+/** T8 (FR-12): ảnh trong bản sao lưu. Danh sách MIME đóng, không có SVG hay HTML. */
+const BACKUP_IMAGE_TYPES: readonly string[] = ['image/jpeg', 'image/png', 'image/webp'];
+export const MAX_BACKUP_PHOTO_BYTES = 20 * 1024 * 1024;
+
+export function isBackupImageType(type: unknown): type is string {
+  return typeof type === 'string' && BACKUP_IMAGE_TYPES.includes(type);
+}
+
+/** Ảnh có đưa vào được bản sao lưu không (và khôi phục lại được từ đó). */
+export function isBackupPhoto(photo: Photo): boolean {
+  return (
+    [photo.mimeType, photo.blob.type, photo.thumbnail.type].every(isBackupImageType) &&
+    photo.blob.size + photo.thumbnail.size <= MAX_BACKUP_PHOTO_BYTES
+  );
+}
+
+function assertRecords<T extends { id: string }>(
+  spec: EntitySpec<T>,
+  records: unknown,
+  extraFields?: Record<string, Check>,
+): Set<string> {
+  if (!Array.isArray(records)) throw validationError(spec.name, 'records must be an array');
+  const ids = new Set<string>();
+  for (const record of records as unknown[]) {
+    if (!isPlainObject(record)) throw validationError(spec.name, 'record must be an object');
+    assertRecord(spec, record as unknown as T, extraFields);
+    const { id } = record as unknown as T;
+    if (ids.has(id)) throw validationError(spec.name, `duplicate id ${id}`);
+    ids.add(id);
+  }
+  return ids;
+}
+
+/**
+ * T8: kiểm toàn bộ dữ liệu trước khi thay kho: từng bản ghi, id trùng, bản ghi con phải thuộc một cây có trong dữ liệu.
+ * Tham chiếu tới ảnh không có thì chấp nhận (FR-10).
+ */
+export function assertSnapshot(snapshot: DataSnapshot): void {
+  if (!isPlainObject(snapshot)) throw validationError('Snapshot', 'must be an object');
+  const plantIds = assertRecords(PLANT_SPEC, snapshot.plants);
+  assertRecords(STAGE_HISTORY_SPEC, snapshot.stageHistory);
+  assertRecords(CARE_TASK_SPEC, snapshot.careTasks);
+  assertRecords(JOURNAL_SPEC, snapshot.journal);
+  assertRecords(PHOTO_SPEC, snapshot.photos, PHOTO_EXTRA_FIELDS);
+  if (snapshot.settings !== null) {
+    if (!isPlainObject(snapshot.settings)) throw validationError('Settings', 'must be an object');
+    assertRecord(SETTINGS_SPEC, snapshot.settings);
+  }
+  if (!snapshot.photos.every(isBackupPhoto)) {
+    throw validationError('Photo', 'unsupported image type or too large');
+  }
+  for (const { plantId } of [
+    ...snapshot.stageHistory,
+    ...snapshot.careTasks,
+    ...snapshot.journal,
+  ]) {
+    if (!plantIds.has(plantId)) {
+      throw new DataError('MISSING_REFERENCE', `UserPlant ${plantId} does not exist`);
+    }
+  }
+}
 
 /** Kiểm tra tham số id / danh sách id truyền vào phương thức. */
 export function assertIdArg(entity: string, id: unknown): asserts id is string {

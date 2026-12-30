@@ -30,18 +30,20 @@ Test UI có thể bọc component bằng `<RepositoriesProvider repositories={cr
 
 ## Cấu trúc
 
-| File/thư mục                     | Nội dung                                                                                          |
-| -------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `types.ts`                       | Kiểu entity, kiểu đầu vào (`NewX`, `XPatch`) và interface repository (hợp đồng, chỉ được thêm)    |
-| `errors.ts`                      | `DataError` với `code` (bảng mã lỗi bên dưới)                                                     |
-| `validation.ts`                  | Kiểm tra cấu trúc dùng chung (kiểu, enum, `LocalDate`, ràng buộc liên trường)                     |
-| `schema.ts`                      | `DB_NAME`, `CURRENT_SCHEMA_VERSION`, chuỗi `MIGRATIONS`, `migrateRecord` (hàm thuần, không Dexie) |
-| `engine.ts`                      | Interface lưu trữ tối thiểu (nội bộ) mà mỗi implementation phải viết                              |
-| `createRepositories.ts`          | Logic repository dùng chung: kiểm tra, tham chiếu, R8, dọn ảnh, thứ tự danh sách                  |
-| `memory/`                        | Implementation in-memory (`createInMemoryRepositories`)                                           |
-| `indexeddb/`                     | Implementation IndexedDB qua Dexie (`openIndexedDbRepositories`). Nơi duy nhất được dùng Dexie    |
-| `contract/repositoryContract.ts` | Bộ contract test chung, chạy cho cả 2 implementation (`*.contract.test.ts`)                       |
-| `../storage-persistence.ts`      | `requestPersistentStorage()`, `getStoragePersistence()` (cho T8)                                  |
+| File/thư mục                      | Nội dung                                                                                                                                             |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `types.ts`                        | Kiểu entity, kiểu đầu vào (`NewX`, `XPatch`) và interface repository (hợp đồng, chỉ được thêm)                                                       |
+| `errors.ts`                       | `DataError` với `code` (bảng mã lỗi bên dưới)                                                                                                        |
+| `validation.ts`                   | Kiểm tra cấu trúc dùng chung (kiểu, enum, `LocalDate`, ràng buộc liên trường)                                                                        |
+| `schema.ts`                       | `DB_NAME`, `CURRENT_SCHEMA_VERSION`, chuỗi `MIGRATIONS`, `migrateRecord` (hàm thuần, không Dexie)                                                    |
+| `engine.ts`                       | Interface lưu trữ tối thiểu (nội bộ) mà mỗi implementation phải viết                                                                                 |
+| `createRepositories.ts`           | Logic repository dùng chung: kiểm tra, tham chiếu, R8, dọn ảnh, thứ tự danh sách                                                                     |
+| `memory/`                         | Implementation in-memory (`createInMemoryRepositories`)                                                                                              |
+| `indexeddb/`                      | Implementation IndexedDB qua Dexie (`openIndexedDbRepositories`). Nơi duy nhất được dùng Dexie                                                       |
+| `contract/repositoryContract.ts`  | Bộ contract test chung, chạy cho cả 2 implementation (`*.contract.test.ts`)                                                                          |
+| `contract/transactionContract.ts` | Contract test của T8: thao tác toàn kho, `transitionStage`, lỗi giữa transaction. Mỗi implementation có cách gây lỗi riêng (`*.transaction.test.ts`) |
+| `../backup/backup-file.ts`        | Định dạng file sao lưu: viết, đọc, kiểm                                                                                                              |
+| `../storage-persistence.ts`       | `requestPersistentStorage()`, `getStoragePersistence()`, `getStorageUsage()`                                                                         |
 
 Logic nằm ở `createRepositories.ts` nên hai implementation hành xử giống hệt nhau. Implementation chỉ cung cấp thao tác đọc/ghi theo bảng, theo index và transaction.
 
@@ -82,6 +84,22 @@ UI ghi nhật ký qua dịch vụ `src/features/journal/`, dịch vụ chỉ dù
 
 Ảnh phải được giải mã và thu nhỏ xong **trước** khi gọi (transaction IndexedDB tự đóng khi chờ việc khác). Các giới hạn của form (2000 ký tự, 0-1000 cm, 5 ảnh, ngày) nằm ở `src/domain/journal-entry.ts`, tầng này chỉ kiểm cấu trúc.
 
+## Chuyển giai đoạn (T8)
+
+`plants.transitionStage` làm mọi việc trong **một transaction**: đọc lại cây, kiểm cây còn `active` và còn ở đúng giai đoạn nơi gọi đã thấy (khác thì lỗi `STAGE_CHANGED`, không ghi gì), đóng **mọi** dòng StageHistory đang mở, thêm dòng mới, đổi việc pending của giai đoạn cũ, cập nhật cây. Hai tab bấm cùng lúc thì đúng một bên thành công. UI gọi qua `src/features/my-plants/plant-service.ts`.
+
+## Sao lưu, khôi phục, xoá toàn bộ (T8)
+
+`repos.backup`, mỗi phương thức là **một transaction** trên mọi bảng dữ liệu:
+
+- `readAll()`: toàn bộ kho tại một thời điểm. `counts()`: số cây, mục nhật ký, ảnh.
+- `replaceAll(snapshot)`: xoá hết rồi ghi, giữ nguyên `id`, `createdAt`, `updatedAt`. Kiểm lại toàn bộ đầu vào trước khi ghi, không tin nơi gọi. Lỗi ở bất kỳ bước nào thì dữ liệu cũ còn nguyên.
+- `clearAll()`: xoá mọi bản ghi, giữ DB và `meta`. Không xoá DB.
+
+Sau khi thay hoặc xoá kho, giao diện (kể cả tab khác) phải dựng lại: dùng `src/features/backup/`, không gọi thẳng từ trang.
+
+File sao lưu (`../backup/backup-file.ts`) là JSON `{ app: "vuon-nha", schemaVersion, exportedAt, data }`. `data` có đủ 6 bảng, ảnh là `{ type, base64 }`. File cũ hơn được `migrateRecord` từng bản ghi rồi kiểm bằng cùng `validation.ts`. File là dữ liệu không tin cậy: key lạ, id trùng, tham chiếu tới cây không có, MIME ngoài JPEG/PNG/WebP đều bị từ chối. Chỉ ảnh thiếu là được chấp nhận.
+
 ## Mã lỗi (`DataError.code`)
 
 | code                  | Khi nào                                                                                             |
@@ -91,6 +109,7 @@ UI ghi nhật ký qua dịch vụ `src/features/journal/`, dịch vụ chỉ dù
 | `MISSING_REFERENCE`   | `plantId`, `coverPhotoId`, `photoIds` trỏ tới bản ghi không tồn tại                                 |
 | `REFERENCED`          | Xoá Photo đang được tham chiếu                                                                      |
 | `PLANT_NOT_ACTIVE`    | Ghi/sửa/xoá mục nhật ký (các phương thức T7) khi cây đã kết thúc                                    |
+| `STAGE_CHANGED`       | `plants.transitionStage`: cây không còn ở giai đoạn nơi gọi đã thấy                                 |
 | `PHOTOS_GONE`         | `journal.updateWithPhotos`: ảnh cần giữ đã bị bỏ ở nơi khác và mục sẽ thành trống                   |
 | `QUOTA_EXCEEDED`      | Trình duyệt báo hết dung lượng                                                                      |
 | `STORAGE_UNAVAILABLE` | Không mở được IndexedDB (không có, bị chặn, lỗi khi mở, quá 10 giây), hoặc thao tác sau khi đã đóng |
@@ -106,9 +125,9 @@ UI ghi nhật ký qua dịch vụ `src/features/journal/`, dịch vụ chỉ dù
 
 ## schemaVersion và migration
 
-- `CURRENT_SCHEMA_VERSION` (`schema.ts`) là **một con số duy nhất** cho: version của DB, `Meta.schemaVersion` (đọc bằng `getSchemaVersion()`), và `schemaVersion` của file sao lưu (T8). Bắt đầu bằng 1 ở T2, là 2 từ T6 (CareTask thêm `occurrenceDate`, `autoSkipped`).
+- `CURRENT_SCHEMA_VERSION` (`schema.ts`) là **một con số duy nhất** cho: version của DB, `Meta.schemaVersion` (đọc bằng `getSchemaVersion()`), và `schemaVersion` của file sao lưu. Bắt đầu bằng 1 ở T2, là 2 từ T6 (CareTask thêm `occurrenceDate`, `autoSkipped`).
 - **Quy tắc tăng version:** MỌI thay đổi với dữ liệu đã lưu (thêm/bớt/đổi tên/đổi kiểu/đổi nghĩa trường, thêm/bớt bảng hoặc index) phải tăng `CURRENT_SCHEMA_VERSION` **đúng 1** và **thêm** một bước vào cuối `MIGRATIONS`. Không có ngoại lệ "chỉ thêm trường tuỳ chọn".
-- **Danh sách chỉ-thêm:** mỗi bước gồm `version` đích, `stores` (khai báo bảng/index ở version đó, cú pháp Dexie, chỉ cần ghi bảng thay đổi) và `transforms` (hàm biến đổi bản ghi từ version trước, theo bảng). Hàm biến đổi là **hàm thuần trên object bản ghi** để T8 dùng lại (`migrateRecord`) khi nhập file sao lưu cũ. Đã phát hành thì **không sửa, không xoá** bước cũ.
+- **Danh sách chỉ-thêm:** mỗi bước gồm `version` đích, `stores` (khai báo bảng/index ở version đó, cú pháp Dexie, chỉ cần ghi bảng thay đổi) và `transforms` (hàm biến đổi bản ghi từ version trước, theo bảng). Hàm biến đổi là **hàm thuần trên object bản ghi** vì được dùng lại (`migrateRecord`) khi nhập file sao lưu cũ. Đã phát hành thì **không sửa, không xoá** bước cũ.
 - Khi thêm trường cho entity: cập nhật kiểu ở `types.ts`, quy tắc kiểm tra ở `validation.ts`, thêm bước migration điền giá trị mặc định cho bản ghi cũ, và thêm ca vào contract test.
 - Khi mở DB:
   - Chưa có DB: tạo ở version mới nhất, ghi Meta.
@@ -119,7 +138,7 @@ UI ghi nhật ký qua dịch vụ `src/features/journal/`, dịch vụ chỉ dù
 
 ## Persistent storage
 
-Sau khi mở DB thành công, app gọi `requestPersistentStorage()` một lần mỗi lần tải app (không chặn hiển thị, nuốt mọi lỗi). T8 đọc trạng thái bằng `getStoragePersistence()` (`'persisted' | 'not-persisted' | 'unsupported'`).
+Sau khi mở DB thành công, app gọi `requestPersistentStorage()` một lần mỗi lần tải app (không chặn hiển thị, nuốt mọi lỗi). Trang Cài đặt đọc trạng thái bằng `getStoragePersistence()` (`'persisted' | 'not-persisted' | 'unsupported'`).
 
 ## Kiểm thử
 

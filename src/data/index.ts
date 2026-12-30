@@ -16,6 +16,15 @@ export {
   type RecordTransform,
 } from './repositories/schema';
 export { isIsoDateTime, isLocalDate, isUuid } from './repositories/validation';
+export {
+  BackupFileError,
+  createBackupFile,
+  MAX_BACKUP_FILE_BYTES,
+  parseBackupFile,
+  type BackupFile,
+  type BackupFileProblem,
+  type ParsedBackup,
+} from './backup/backup-file';
 export { createUuidGenerator } from './repositories/ids';
 export { createInMemoryRepositories } from './repositories/memory/createInMemoryRepositories';
 export {
@@ -24,6 +33,7 @@ export {
 } from './repositories/indexeddb/openIndexedDbRepositories';
 export {
   getStoragePersistence,
+  getStorageUsage,
   requestPersistentStorage,
   type StorageManagerLike,
   type StoragePersistence,

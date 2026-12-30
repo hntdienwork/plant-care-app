@@ -94,7 +94,7 @@ describe('hộp thoại chuyển giai đoạn ở trang chi tiết', () => {
 
   it('lỗi lưu: báo lỗi, giữ nguyên giai đoạn, bấm lại thì chuyển được', async () => {
     const { repos } = await openTransitionDialog();
-    vi.spyOn(repos.plants, 'update').mockRejectedValueOnce(
+    vi.spyOn(repos.plants, 'transitionStage').mockRejectedValueOnce(
       new DataError('STORAGE_UNAVAILABLE', 'x'),
     );
     await confirm();

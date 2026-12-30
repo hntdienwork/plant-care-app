@@ -1,7 +1,7 @@
 import { SETTINGS_KEY, type EngineOps, type StorageEngine, type StoredSettings } from './engine';
 import { DataError } from './errors';
 import { createUuidGenerator } from './ids';
-import type { TableName } from './schema';
+import { USER_TABLES, type TableName } from './schema';
 import {
   CARE_TASK_STATUSES,
   PLANT_STATUSES,
@@ -27,6 +27,7 @@ import {
   assertOptionalLocalDateArg,
   assertPatch,
   assertRecord,
+  assertSnapshot,
   CARE_TASK_SPEC,
   JOURNAL_SPEC,
   PHOTO_EXTRA_FIELDS,
@@ -241,6 +242,66 @@ export function createRepositories(
           if (existing.coverPhotoId !== next.coverPhotoId) {
             await removeOrphanPhotos(ops, [existing.coverPhotoId]);
           }
+          return cloneRecord(next);
+        });
+      },
+
+      async transitionStage(id, { fromStageKey, toStageKey, date, completeTaskId }) {
+        assertIdArg('UserPlant', id);
+        return engine.write(['plants', 'stageHistory', 'careTasks'], async (ops) => {
+          const plant = await ops.get('plants', id);
+          if (!plant) throw notFound('UserPlant', id);
+          if (plant.status !== 'active') {
+            throw new DataError('PLANT_NOT_ACTIVE', `UserPlant ${id} is not active`);
+          }
+          if (plant.currentStageKey !== fromStageKey) {
+            throw new DataError('STAGE_CHANGED', `UserPlant ${id} is no longer in the given stage`);
+          }
+          const tasks = (await ops.where('careTasks', 'plantId', id))
+            .filter((task) => task.status === 'pending' && task.stageKey === fromStageKey)
+            .map((task) =>
+              applyCareTaskPatch(
+                task,
+                task.id === completeTaskId
+                  ? { status: 'done', completedAt: nowIso() }
+                  : { status: 'cancelled' },
+              ),
+            );
+          if (tasks.length > 0) await ops.putMany('careTasks', tasks);
+
+          const open = (await ops.where('stageHistory', 'plantId', id)).filter(
+            (row) => row.exitedOn === null,
+          );
+          for (const row of open) {
+            const closed: StageHistory = {
+              ...row,
+              exitedOn: date > row.enteredOn ? date : row.enteredOn,
+              updatedAt: nextUpdatedAt(row.updatedAt),
+            };
+            assertRecord(STAGE_HISTORY_SPEC, closed);
+            await ops.put('stageHistory', closed);
+          }
+          const t = nowIso();
+          const entered: StageHistory = {
+            id: newId(),
+            createdAt: t,
+            updatedAt: t,
+            plantId: id,
+            stageKey: toStageKey,
+            enteredOn: date,
+            exitedOn: null,
+          };
+          assertRecord(STAGE_HISTORY_SPEC, entered);
+          await ops.put('stageHistory', entered);
+
+          const next: UserPlant = {
+            ...plant,
+            currentStageKey: toStageKey,
+            stageEnteredOn: date,
+            updatedAt: nextUpdatedAt(plant.updatedAt),
+          };
+          assertRecord(PLANT_SPEC, next);
+          await ops.put('plants', next);
           return cloneRecord(next);
         });
       },
@@ -705,6 +766,54 @@ export function createRepositories(
           const stored: StoredSettings = { ...next, id: SETTINGS_KEY };
           await ops.put('settings', stored);
           return { ...next };
+        });
+      },
+    },
+
+    backup: {
+      async readAll() {
+        return engine.read(USER_TABLES, async (ops) => {
+          const settings = await ops.get('settings', SETTINGS_KEY);
+          return {
+            plants: await ops.all('plants'),
+            stageHistory: await ops.all('stageHistory'),
+            careTasks: await ops.all('careTasks'),
+            journal: await ops.all('journal'),
+            photos: await ops.all('photos'),
+            settings: settings ? toSettings(settings) : null,
+          };
+        });
+      },
+
+      async counts() {
+        return engine.read(['plants', 'journal', 'photos'], async (ops) => ({
+          plants: await ops.countAll('plants'),
+          journal: await ops.countAll('journal'),
+          photos: await ops.countAll('photos'),
+        }));
+      },
+
+      async replaceAll(snapshot) {
+        assertSnapshot(snapshot);
+        const { plants, stageHistory, careTasks, journal, settings } = snapshot;
+        const photos = snapshot.photos.map((photo) => ({
+          ...photo,
+          sizeBytes: photo.blob.size + photo.thumbnail.size,
+        }));
+        await engine.write(USER_TABLES, async (ops) => {
+          for (const table of USER_TABLES) await ops.clear(table);
+          await ops.putMany('plants', plants);
+          await ops.putMany('stageHistory', stageHistory);
+          await ops.putMany('careTasks', careTasks);
+          await ops.putMany('journal', journal);
+          await ops.putMany('photos', photos);
+          if (settings) await ops.put('settings', { ...settings, id: SETTINGS_KEY });
+        });
+      },
+
+      async clearAll() {
+        await engine.write(USER_TABLES, async (ops) => {
+          for (const table of USER_TABLES) await ops.clear(table);
         });
       },
     },

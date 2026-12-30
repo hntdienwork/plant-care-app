@@ -104,6 +104,17 @@ type Immutable = 'id' | 'createdAt' | 'updatedAt';
 export type NewUserPlant = Omit<UserPlant, Immutable>;
 export type UserPlantPatch = Partial<NewUserPlant>;
 
+/** Chuyển giai đoạn (T8). */
+export interface PlantStageTransition {
+  /** Giai đoạn nơi gọi đã thấy. Cây không còn ở giai đoạn này thì lỗi STAGE_CHANGED. */
+  fromStageKey: string;
+  toStageKey: string;
+  /** Ngày chuyển. */
+  date: LocalDate;
+  /** Việc pending của giai đoạn cũ được trả lời xong (R4): thành 'done' thay vì 'cancelled'. */
+  completeTaskId?: Uuid;
+}
+
 export type NewStageHistory = Omit<StageHistory, Immutable>;
 export type StageHistoryPatch = Partial<Omit<NewStageHistory, 'plantId'>>;
 
@@ -178,6 +189,12 @@ export interface PlantRepository {
   /** Thứ tự: createdAt tăng dần, rồi id. */
   list(filter?: { status?: PlantStatus[] }): Promise<UserPlant[]>;
   update(id: Uuid, patch: UserPlantPatch): Promise<UserPlant>;
+  /**
+   * T8: chuyển giai đoạn trong MỘT transaction, chỉ khi cây còn active và còn ở `fromStageKey`. Đóng MỌI
+   * StageHistory đang mở (`exitedOn` = `date`, không trước `enteredOn`), thêm dòng mới, đổi việc pending của giai đoạn
+   * cũ thành cancelled. Lỗi thì không ghi gì: NOT_FOUND, PLANT_NOT_ACTIVE, STAGE_CHANGED.
+   */
+  transitionStage(id: Uuid, transition: PlantStageTransition): Promise<UserPlant>;
   /** Xoá kèm dữ liệu con (R8) và ảnh không còn tham chiếu, trong một transaction. */
   delete(id: Uuid): Promise<void>;
 }
@@ -267,6 +284,37 @@ export interface SettingsRepository {
   update(patch: SettingsPatch): Promise<Settings>;
 }
 
+/** Toàn bộ dữ liệu người dùng (T8). Thứ tự bản ghi trong mỗi bảng không có ý nghĩa. */
+export interface DataSnapshot {
+  plants: UserPlant[];
+  stageHistory: StageHistory[];
+  careTasks: CareTask[];
+  journal: JournalEntry[];
+  photos: Photo[];
+  /** null khi chưa có bản ghi Settings. */
+  settings: Settings | null;
+}
+
+export interface DataCounts {
+  plants: number;
+  journal: number;
+  photos: number;
+}
+
+/** T8: thao tác trên toàn bộ kho. Mỗi phương thức là MỘT transaction trên mọi bảng dữ liệu. */
+export interface BackupRepository {
+  readAll(): Promise<DataSnapshot>;
+  counts(): Promise<DataCounts>;
+  /**
+   * Xoá hết rồi ghi `snapshot`, giữ nguyên id và thời gian của bản ghi. Kiểm lại toàn bộ đầu vào trước khi ghi
+   * (VALIDATION, MISSING_REFERENCE). Lỗi ở bất kỳ bước nào thì dữ liệu cũ còn nguyên.
+   * Chấp nhận tham chiếu tới ảnh không có trong `snapshot`. `sizeBytes` của ảnh được tính lại.
+   */
+  replaceAll(snapshot: DataSnapshot): Promise<void>;
+  /** Xoá mọi bản ghi, giữ DB và `getSchemaVersion()`. */
+  clearAll(): Promise<void>;
+}
+
 export interface DataRepositories {
   plants: PlantRepository;
   stageHistory: StageHistoryRepository;
@@ -274,6 +322,7 @@ export interface DataRepositories {
   journal: JournalRepository;
   photos: PhotoRepository;
   settings: SettingsRepository;
+  backup: BackupRepository;
   getSchemaVersion(): Promise<number>;
   /** Đóng kết nối. Sau đó mọi thao tác lỗi STORAGE_UNAVAILABLE. */
   close(): Promise<void>;

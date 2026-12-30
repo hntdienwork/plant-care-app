@@ -26,7 +26,10 @@ test.describe('Persistent storage (AC-T2-6)', () => {
     await waitForRepositories(page);
     await page.waitForFunction(() => (window as E2eWindow).__persistCalls === 1);
     await browseAround(page);
-    expect(await counters(page)).toEqual({ persist: 1, persisted: 1 });
+    // T8: trang Cài đặt đọc thêm trạng thái persisted(), không xin lại.
+    const { persist, persisted } = await counters(page);
+    expect(persist).toBe(1);
+    expect(persisted).toBeGreaterThanOrEqual(1);
   });
 
   test('persisted() trả true: không gọi persist()', async ({ page }) => {
@@ -35,6 +38,9 @@ test.describe('Persistent storage (AC-T2-6)', () => {
     await waitForRepositories(page);
     await page.waitForFunction(() => (window as E2eWindow).__persistedCalls === 1);
     await browseAround(page);
-    expect(await counters(page)).toEqual({ persist: 0, persisted: 1 });
+    // T8: trang Cài đặt đọc thêm trạng thái persisted(), không xin lại.
+    const { persist, persisted } = await counters(page);
+    expect(persist).toBe(0);
+    expect(persisted).toBeGreaterThanOrEqual(1);
   });
 });

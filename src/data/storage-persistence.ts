@@ -7,6 +7,7 @@
 export interface StorageManagerLike {
   persist?: () => Promise<boolean>;
   persisted?: () => Promise<boolean>;
+  estimate?: () => Promise<{ usage?: number }>;
 }
 
 export type StoragePersistence = 'persisted' | 'not-persisted' | 'unsupported';
@@ -51,5 +52,17 @@ export async function getStoragePersistence(
     return (await storage.persisted()) ? 'persisted' : 'not-persisted';
   } catch {
     return 'not-persisted';
+  }
+}
+
+/** Dung lượng app đang dùng (byte), null khi trình duyệt không cho biết. Không bao giờ reject. */
+export async function getStorageUsage(
+  storage: StorageManagerLike | null = defaultStorage(),
+): Promise<number | null> {
+  if (!storage || typeof storage.estimate !== 'function') return null;
+  try {
+    return (await storage.estimate()).usage ?? null;
+  } catch {
+    return null;
   }
 }

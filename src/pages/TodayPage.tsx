@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '../components/my-plants/buttons';
 import { StageTransitionDialog } from '../components/my-plants/StageTransitionDialog';
+import { BackupReminderBanner } from '../components/settings/BackupReminderBanner';
 import { AddTaskDialog } from '../components/schedule/AddTaskDialog';
 import { TaskItem, type TaskGroup } from '../components/schedule/TaskItem';
 import type { GrowthStage, Plant } from '../content/index.ts';
@@ -25,7 +26,7 @@ export function TodayPage() {
   useDocumentTitle('Hôm nay');
   const repos = useRepositories();
   const { state, store, getSpecies, sourceMap } = useSchedule();
-  const { today, status, plants, tasks, syncFailed } = state;
+  const { today, status, plants, tasks, syncFailed, version } = state;
   const [upcomingOpen, setUpcomingOpen] = useState(false);
   const [adding, setAdding] = useState(false);
   const [transition, setTransition] = useState<PendingTransition | null>(null);
@@ -115,6 +116,12 @@ export function TodayPage() {
           </button>
         )}
       </div>
+
+      <BackupReminderBanner
+        today={today}
+        version={version}
+        onDismissed={() => headingRef.current?.focus()}
+      />
 
       {status === 'loading' && (
         <p role="status" className="mt-4 text-slate-700">

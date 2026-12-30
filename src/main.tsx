@@ -4,8 +4,11 @@ import { createBrowserRouter, RouterProvider } from 'react-router';
 import { AppRoot, type OpenRepositoriesHandlers } from './app/AppRoot';
 import { installE2eHook } from './app/e2e-hook';
 import { routes } from './app/routes';
+import { UpdateBanner } from './app/UpdateBanner';
 import { WelcomeGate } from './app/WelcomeGate';
 import { openIndexedDbRepositories, requestPersistentStorage, type DataRepositories } from './data';
+import { DataRefreshProvider } from './features/backup/DataRefreshProvider';
+import { appUpdater } from './features/pwa/app-updater';
 import './styles/index.css';
 
 const router = createBrowserRouter(routes);
@@ -31,12 +34,18 @@ if (!rootElement) {
   throw new Error('Không tìm thấy phần tử #root trong index.html');
 }
 
+// Không phụ thuộc việc mở DB. Bản dev và bản có hook e2e không đăng ký: SW được kiểm trên bản phát hành (tests/pwa).
+if (import.meta.env.PROD && !__E2E_HOOKS__) appUpdater.start();
+
 createRoot(rootElement).render(
   <StrictMode>
+    <UpdateBanner />
     <AppRoot openRepositories={openRepositories} onReady={handleReady}>
-      <WelcomeGate>
-        <RouterProvider router={router} />
-      </WelcomeGate>
+      <DataRefreshProvider>
+        <WelcomeGate>
+          <RouterProvider router={router} />
+        </WelcomeGate>
+      </DataRefreshProvider>
     </AppRoot>
   </StrictMode>,
 );

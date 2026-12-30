@@ -56,6 +56,10 @@ function createDexieOps(tx: Transaction): EngineOps {
       await t(table).delete(key);
     },
     all: async (table) => (await t(table).toArray()) as never,
+    countAll: async (table) => t(table).count(),
+    clear: async (table) => {
+      await t(table).clear();
+    },
     where: async (table, index, value) =>
       (await t(table).where(index).equals(value).toArray()) as never,
     whereAnyOf: async (table, index, values) =>
