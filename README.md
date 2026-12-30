@@ -2,7 +2,7 @@
 
 Ứng dụng web (SPA) hướng dẫn trồng rau, gia vị ở ban công cho người mới. Giao diện tiếng Việt, ưu tiên điện thoại, dữ liệu lưu trên trình duyệt (không cần tài khoản).
 
-> Trạng thái hiện tại (T8): có thư viện cây, cây của tôi, lịch việc, trang Hôm nay, nhật ký có ảnh, sao lưu và khôi phục (dữ liệu lưu trên trình duyệt). Chẩn đoán sẽ được thêm ở các task sau.
+> Trạng thái hiện tại (T8): có thư viện cây, cây của tôi, lịch việc, trang Hôm nay, nhật ký có ảnh, sao lưu và khôi phục (dữ liệu lưu trên trình duyệt), cài lên màn hình chính, mở được khi mất mạng và báo khi có bản mới (PWA). Chẩn đoán sẽ được thêm ở các task sau.
 
 **URL staging:** _(chưa có - sẽ cập nhật sau khi kết nối Vercel)_
 
@@ -39,7 +39,9 @@ Nếu cổng 5173 đang bận, lệnh `npm run dev` sẽ báo lỗi (không tự
 | `npm run format:check`     | Prettier chỉ kiểm tra, file sai định dạng thì fail                                                        |
 | `npm run typecheck`        | `tsc` không emit cho mã nguồn (`tsconfig.app.json`) và config + test (`tsconfig.node.json`)               |
 | `npm test`                 | Vitest chạy unit test một lần (không watch)                                                               |
-| `npm run test:e2e`         | Playwright: tự `build` (bản có hook e2e), tự mở `preview` rồi chạy test e2e                               |
+| `npm run test:e2e`         | Playwright: build bản có hook e2e và chạy `tests/e2e`, rồi chạy `npm run test:pwa`                        |
+| `npm run test:pwa`         | Build bản phát hành rồi chạy bộ test PWA (`tests/pwa`) trên chính bản đó                                  |
+| `npm run pwa:icons`        | Vẽ lại `public/icons/*.png` từ `public/favicon.svg`. Chỉ chạy tay khi đổi favicon, rồi commit PNG         |
 | `npm run validate:content` | Đọc `src/content/data` + whitelist và validate (in dòng thống kê hoặc các dòng lỗi, lỗi thì thoát khác 0) |
 | `npm run build`            | Typecheck, validate nội dung, rồi build production ra `dist/`. Lỗi type hoặc nội dung sai thì build fail  |
 | `npm run preview`          | Phục vụ `dist/` tại **http://localhost:4173** (cổng cố định). Cần chạy `npm run build` trước              |
@@ -50,7 +52,7 @@ Kiểm tra đầy đủ trước khi gửi code:
 npm run lint && npm run format:check && npm run typecheck && npm test && npm run test:e2e && npm run build
 ```
 
-`npm run test:e2e` build ra `dist/` **có hook kiểm thử** (`VITE_E2E_HOOKS=true`). Vì vậy luôn chạy `npm run build` **sau** e2e (như lệnh trên) trước khi dùng `dist/`. Kiểm tra bản build thường không chứa hook:
+Phần đầu của `npm run test:e2e` build ra `dist/` **có hook kiểm thử** (`VITE_E2E_HOOKS=true`), phần sau build lại bản thường. Nếu phần đầu có test fail hoặc bạn chạy riêng `npx playwright test`, `dist/` vẫn là bản có hook. Vì vậy luôn chạy `npm run build` **sau** e2e (như lệnh trên) trước khi dùng `dist/`. Kiểm tra bản build thường không chứa hook:
 
 ```bash
 grep -rl "__PLANT_CARE_E2E__" dist/ ; echo "exit=$?"   # phải là exit=1 (không có file nào)
@@ -72,32 +74,36 @@ grep -rl "__PLANT_CARE_E2E__" dist/ ; echo "exit=$?"   # phải là exit=1 (khô
 
   (Trên Linux thiếu thư viện hệ thống thì dùng `npx playwright install --with-deps chromium`.)
 
-- Chạy: `npm run test:e2e`. Không cần tự mở server: Playwright tự chạy `npm run build && npm run preview` ở cổng 4173, nên cổng này phải đang trống.
+- Chạy: `npm run test:e2e`. Chạy riêng một file: `npx playwright test <tên file>`, với bộ PWA thêm `--config playwright.pwa.config.ts` (chạy `npm run build` trước). Không cần tự mở server: Playwright tự chạy `npm run build && npm run preview` ở cổng 4173, nên cổng này phải đang trống.
 - Test chạy trên Chromium với 3 cỡ màn hình: điện thoại 360x640, 1024x768 và 1440x900. Một số test chỉ cần chạy ở 1 cỡ màn hình (đóng/mở lại trình duyệt, chờ mở DB quá 10 giây) nên được bỏ qua (skipped) ở các cỡ còn lại.
+- **Bộ PWA** (`tests/pwa`) chạy trên bản phát hành vì bản có hook không đăng ký service worker. Mỗi test tự mở một server tĩnh đọc `rewrites` và `headers` từ `vercel.json`, tắt được (giả mất mạng) và đổi được sang bản build khác (giả có bản mới).
 - Phiên bản `@playwright/test` được ghim cố định (1.63.0) để khớp với trình duyệt đã cài sẵn trong container của pipeline. Nếu nâng phiên bản, phải cài lại trình duyệt tương ứng.
 
 ## Cấu trúc thư mục
 
 ```
-public/                  file tĩnh (favicon)
+public/                  file tĩnh: favicon, manifest và icon của app cài lên máy
 src/
   main.tsx               điểm vào: mở dữ liệu (IndexedDB) rồi render router
-  app/                   khung app: mở dữ liệu + màn đang tải/lỗi (AppRoot), route, layout, bottom nav
-  pages/                 các trang: thư viện cây /library, /library/:slug (T4), trang giữ chỗ khác và trang 404
-  components/            component UI dùng chung (icon, khung trang giữ chỗ). library/: thẻ cây, chi tiết cây, dấu tham chiếu nguồn
+  app/                   khung app: mở dữ liệu + màn đang tải/lỗi (AppRoot), route, layout, bottom nav, thông báo bản mới (UpdateBanner)
+  pages/                 các trang: Hôm nay, Cây của tôi, nhật ký, thư viện, Cài đặt và trang 404
+  components/            component UI, chia theo phần: library/, my-plants/, schedule/, journal/, settings/ (sao lưu, khôi phục, xoá, cách cài app)
   lib/                   tiện ích chung (tên app, document.title, định dạng/tìm kiếm thư viện)
   styles/                CSS gốc, Tailwind
   data/                  tầng dữ liệu người dùng. UI chỉ import từ entry công khai src/data (index.ts)
+    backup/              định dạng file sao lưu: viết, đọc, kiểm
     repositories/        interface repository, implementation IndexedDB (Dexie) và in-memory. Xem README trong thư mục
   content/               nội dung tĩnh: schema (Zod), whitelist nguồn, validate, dữ liệu data/ (T3b thêm cây), accessor library.ts (T4). Xem README trong thư mục
   domain/                logic nghiệp vụ thuần: số liệu (R11), ngày, tiến trình cây, engine lịch việc (care-schedule.ts)
-  features/              dịch vụ dùng repository: my-plants/ (cây của tôi), schedule/ (đồng bộ lịch, trạng thái Hôm nay, hoàn tác)
+  features/              dịch vụ dùng repository: my-plants/ (cây của tôi), schedule/ (đồng bộ lịch, trạng thái Hôm nay, hoàn tác), journal/ (nhật ký và ảnh), backup/ (sao lưu, khôi phục, đồng bộ nhiều tab), pwa/ (đăng ký service worker, cập nhật bản mới)
 tools/
   content/               mã chỉ chạy ở Node: đọc nội dung từ đĩa, Vite plugin validate-content, test dữ liệu thật
+  pwa/                   mẫu service worker (sw.js), Vite plugin sinh dist/sw.js, vẽ icon, đọc vercel.json cho test
 tests/
-  e2e/                   test Playwright (*.spec.ts)
+  e2e/                   test Playwright trên bản có hook (*.spec.ts)
+  pwa/                   test Playwright trên bản phát hành: mất mạng, cập nhật, cài đặt
 docs/                    tài liệu phân tích, log pipeline
-vercel.json              cấu hình Vercel: SPA fallback về index.html
+vercel.json              cấu hình Vercel: SPA fallback về index.html (trừ đường dẫn của file), header Cache-Control
 ```
 
 Quy tắc của từng thư mục nằm trong README của thư mục đó.
@@ -108,7 +114,26 @@ Quy tắc của từng thư mục nằm trong README của thư mục đó.
   - Test tầng dữ liệu (`src/data/**/*.test.ts`) chạy ở môi trường `node` (project `data`).
   - Test nội dung và logic thuần (`src/content/**`, `src/domain/**`) và `tools/**/*.test.ts` chạy ở `node` (project `content`).
   - Các test còn lại chạy ở `jsdom` (project `ui`).
-- **E2E test** đặt trong `tests/e2e/`, tên `*.spec.ts`. Playwright chỉ chạy thư mục này.
+- **E2E test** đặt trong `tests/e2e/`, tên `*.spec.ts`. Test cần service worker đặt trong `tests/pwa/`.
+
+## PWA: chạy khi mất mạng và cập nhật
+
+- `npm run build` sinh `dist/sw.js` (service worker, SW) từ `tools/pwa/sw.js`, kèm danh sách mọi file của bản build. Chỉ bản phát hành đăng ký SW, `npm run dev` và bản có hook e2e thì không.
+- SW lưu sẵn mọi file, thiếu hay sai một file thì không cài và bản cũ tiếp tục chạy. Dữ liệu người dùng (IndexedDB, `localStorage`) không bao giờ bị SW đụng tới.
+- Bản mới cài xong thì **chờ**. App hiện "Có bản mới của app", bấm "Cập nhật" mới chuyển. Tab khác chỉ được báo, không tự tải lại.
+- **Không đổi URL `/sw.js`** và không đặt cache dài cho nó: máy đã cài sẽ không nhận được bản mới.
+- Đã chạy `npm run preview` hay mở bản phát hành ở `http://localhost:4173` thì SW còn ở lại trong trình duyệt đó. Muốn bỏ: DevTools > Application > Service workers > Unregister.
+
+### Gỡ service worker khi có sự cố
+
+SW đã cài nằm trên máy người dùng, nên deploy lại bản cũ **không** gỡ được nó. Cách gỡ là phát hành một `sw.js` tự gỡ:
+
+1. Trong `vite.config.ts`, đổi `serviceWorkerPlugin()` thành `serviceWorkerPlugin({ remove: true })`. `dist/sw.js` khi đó là `tools/pwa/sw-remove.js`: xoá kho file của app rồi huỷ đăng ký.
+2. Kiểm: `npm run build`, rồi `grep -c unregister dist/sw.js` phải khác 0.
+3. Deploy như bình thường. Máy người dùng nhận bản tự gỡ ở lần mở app kế tiếp khi có mạng. Tab đang mở hiện thông báo tải lại. App sau đó chạy như web thường (không mở được khi mất mạng), dữ liệu còn nguyên.
+4. Sửa xong thì bỏ `{ remove: true }` và deploy lại: SW được cài như lần đầu.
+
+Giữ bản tự gỡ đủ lâu, vì chỉ máy có mở app trong thời gian đó mới được gỡ.
 
 ## Đưa app lên Vercel (staging)
 
@@ -160,6 +185,7 @@ Phần này dành cho người không rành kỹ thuật. Chỉ cần làm **m�
 2. Mở `https://<tên-dự-án>.vercel.app/library/rau-den`: phải thấy trang **"Rau dền"** (chi tiết cây trong thư viện, có mục "Nguồn tham khảo").
 3. Ở trang đó, bấm **tải lại trang** (F5 hoặc nút tải lại của trình duyệt): vẫn phải thấy đúng trang của app, **không** phải trang báo lỗi `404: NOT_FOUND` màu đen trắng của Vercel.
 4. Mở `https://<tên-dự-án>.vercel.app/khong-ton-tai`: phải thấy trang **"Không tìm thấy trang"** của app (tiếng Việt, có nút "Về trang Hôm nay").
+5. Mở `https://<tên-dự-án>.vercel.app/assets/khong-co.js`: phải là trang lỗi `404` của Vercel, **không** phải app.
 
 ### Gặp lỗi thường gặp
 
